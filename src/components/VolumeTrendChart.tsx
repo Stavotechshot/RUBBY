@@ -121,7 +121,7 @@ export default function VolumeTrendChart({ trades }: VolumeTrendChartProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl space-y-4 text-slate-900 dark:text-white transition-colors">
+    <div className="smoked-glass border rounded-3xl p-6 space-y-4 text-slate-900 dark:text-white transition-colors">
       
       {/* Header section with brand tags */}
       <div className="flex items-center justify-between">

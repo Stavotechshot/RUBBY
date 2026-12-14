@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Shield, Copy, Check, Download, ExternalLink, X, Sparkles, Layers, Sliders, CheckCircle2 } from 'lucide-react';
+import { Copy, Check, Download, X } from 'lucide-react';
 
 export interface RubbyLogoProps {
   variant?: 'full' | 'compact' | 'icon' | 'badge';
@@ -12,14 +12,27 @@ export interface RubbyLogoProps {
 }
 
 /**
- * World-Class Bespoke Geometric Vector Emblem for Rubby:
- * Pure SVG vector mark engineered with isometric diamond facet geometry.
- * Represents:
- * 1. The multifaceted Brilliance of a Royal Ruby (Security, Enduring Value, Rarity)
- * 2. An architectural forward-leaning 'R' Monogram (Liquidity, Velocity, Innovation)
- * 3. Continuous interlinked exchange facets (Card to Fiat Settlement)
+ * Bespoke Emerald-Cut Ruby Crest & Sculpted 'R' Monogram
+ * Pure geometric vector mark engineered on a 120x120 architectural grid.
  */
-export function RubbyVectorMark({ className = 'w-10 h-10', isLightMode = false }: { className?: string; isLightMode?: boolean }) {
+export function RubbyVectorMark({
+  className = 'w-10 h-10',
+  isLightMode = false
+}: {
+  className?: string;
+  isLightMode?: boolean;
+}) {
+  const uid = useId().replace(/:/g, '');
+  const idCrest = `rubby-crest-${uid}`;
+  const idRim = `rubby-rim-${uid}`;
+  const idStemL = `rubby-stem-l-${uid}`;
+  const idStemR = `rubby-stem-r-${uid}`;
+  const idCrown = `rubby-crown-${uid}`;
+  const idVault = `rubby-vault-${uid}`;
+  const idLegA = `rubby-leg-a-${uid}`;
+  const idLegB = `rubby-leg-b-${uid}`;
+  const idSheen = `rubby-sheen-${uid}`;
+
   return (
     <svg
       viewBox="0 0 120 120"
@@ -30,103 +43,105 @@ export function RubbyVectorMark({ className = 'w-10 h-10', isLightMode = false }
       aria-label="Rubby Brand Mark"
     >
       <defs>
-        {/* Core Imperial Ruby Gradients */}
-        <linearGradient id="rubbyFacetTop" x1="20" y1="15" x2="80" y2="55" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FF3366" />
-          <stop offset="50%" stopColor="#E11D48" />
+        <linearGradient id={idCrest} x1="12" y1="10" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={isLightMode ? '#140E1D' : '#120D1A'} />
+          <stop offset="55%" stopColor="#0B0812" />
+          <stop offset="100%" stopColor="#1D0813" />
+        </linearGradient>
+
+        <linearGradient id={idRim} x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.85" />
+          <stop offset="45%" stopColor="#F43F5E" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.8" />
+        </linearGradient>
+
+        <linearGradient id={idStemL} x1="34" y1="28" x2="44" y2="92" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF6B8B" />
+          <stop offset="45%" stopColor="#F43F5E" />
           <stop offset="100%" stopColor="#BE123C" />
         </linearGradient>
 
-        <linearGradient id="rubbyFacetLoop" x1="45" y1="20" x2="105" y2="70" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FF6584" />
-          <stop offset="60%" stopColor="#E11D48" />
-          <stop offset="100%" stopColor="#9F1239" />
-        </linearGradient>
-
-        <linearGradient id="rubbyFacetStem" x1="25" y1="30" x2="50" y2="105" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#BE123C" />
-          <stop offset="70%" stopColor="#881337" />
-          <stop offset="100%" stopColor="#4C0519" />
-        </linearGradient>
-
-        <linearGradient id="rubbyFacetKick" x1="50" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FF4D6D" />
-          <stop offset="60%" stopColor="#E11D48" />
+        <linearGradient id={idStemR} x1="42" y1="28" x2="50" y2="92" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E11D48" />
           <stop offset="100%" stopColor="#881337" />
         </linearGradient>
 
-        <linearGradient id="rubbyGlint" x1="35" y1="20" x2="65" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#FFE4E6" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#FDA4AF" stopOpacity="0" />
+        <linearGradient id={idCrown} x1="34" y1="28" x2="86" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF85A1" />
+          <stop offset="50%" stopColor="#F43F5E" />
+          <stop offset="100%" stopColor="#E11D48" />
         </linearGradient>
 
-        <linearGradient id="rubbyRoseGoldRim" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.8" />
-          <stop offset="50%" stopColor="#F43F5E" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.7" />
+        <linearGradient id={idVault} x1="50" y1="41" x2="86" y2="66" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E11D48" />
+          <stop offset="55%" stopColor="#BE123C" />
+          <stop offset="100%" stopColor="#881337" />
         </linearGradient>
 
-        {/* Outer Shadow Filter */}
-        <filter id="rubbyDepthGlow" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#E11D48" floodOpacity="0.35" />
-        </filter>
+        <linearGradient id={idLegA} x1="60" y1="66" x2="89" y2="92" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF5C85" />
+          <stop offset="100%" stopColor="#E11D48" />
+        </linearGradient>
+
+        <linearGradient id={idLegB} x1="50" y1="66" x2="79" y2="92" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#BE123C" />
+          <stop offset="100%" stopColor="#700B2A" />
+        </linearGradient>
+
+        <linearGradient id={idSheen} x1="34" y1="28" x2="68" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
       </defs>
 
-      {/* Hexagonal Isometric Gemstone Outline with Micro Rose Gold Rim */}
-      <polygon
-        points="60,10 98,32 98,78 60,100 22,78 22,32"
-        fill="#090B14"
-        stroke="url(#rubbyRoseGoldRim)"
-        strokeWidth="2"
+      {/* Emerald-Cut Octagonal Obsidian Crest */}
+      <path
+        d="M36 10H84L110 36V84L84 110H36L10 84V36Z"
+        fill={`url(#${idCrest})`}
+        stroke={`url(#${idRim})`}
+        strokeWidth="2.2"
         strokeLinejoin="round"
-        filter="url(#rubbyDepthGlow)"
       />
 
-      {/* Primary Facet 1: The Left Pillar / Stem of the 'R' */}
-      <polygon
-        points="26,35 48,35 48,88 32,79 26,75"
-        fill="url(#rubbyFacetStem)"
+      {/* Hairline Inner Pavilion Bevel */}
+      <path
+        d="M39 16H81L104 39V81L81 104H39L16 81V39Z"
+        stroke="#FDA4AF"
+        strokeOpacity="0.16"
+        strokeWidth="1"
+        strokeLinejoin="round"
       />
 
-      {/* Primary Facet 2: The Upper Arch / Gemstone Table */}
-      <polygon
-        points="26,35 60,15 88,31 72,48 48,35"
-        fill="url(#rubbyFacetTop)"
+      {/* Sculpted 'R' Pillar — Left Sunlit Bevel & Right Garnet Bevel */}
+      <polygon points="34,28 42,28 42,92 38,92 34,88" fill={`url(#${idStemL})`} />
+      <polygon points="42,28 50,28 50,92 42,92" fill={`url(#${idStemR})`} />
+
+      {/* Sculpted 'R' Upper Crown Arch */}
+      <polygon points="42,28 73,28 86,41 71,44 67,40 42,40" fill={`url(#${idCrown})`} />
+
+      {/* Sculpted 'R' Lower Jewel Loop */}
+      <polygon points="71,44 86,41 86,55 73,66 50,66 50,55 67,55 71,51" fill={`url(#${idVault})`} />
+
+      {/* Sculpted 'R' Forward Settlement Leg */}
+      <polygon points="60,66 70,66 89,92 79,92" fill={`url(#${idLegA})`} />
+      <polygon points="50,66 60,66 79,92 71,92" fill={`url(#${idLegB})`} />
+
+      {/* Optical Crown Sheen & Facet Catchlight */}
+      <polygon points="34,28 60,28 50,40 34,40" fill={`url(#${idSheen})`} />
+      <polyline
+        points="34,88 34,28 73,28 86,41"
+        stroke="#FFE4E6"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+        strokeLinejoin="round"
       />
 
-      {/* Primary Facet 3: The Curved Right Vault / 'R' Loop */}
-      <polygon
-        points="72,48 94,35 94,65 72,70 54,58 72,48"
-        fill="url(#rubbyFacetLoop)"
+      {/* Crisp 4-Point Diamond Star Brilliance on Crown Shoulder */}
+      <path
+        d="M73 20.5L74.4 26.6L80.5 28L74.4 29.4L73 35.5L71.6 29.4L65.5 28L71.6 26.6Z"
+        fill="#FFFFFF"
+        fillOpacity="0.95"
       />
-
-      {/* Facet 4: The Internal Crystal Window (Gem Refraction) */}
-      <polygon
-        points="48,42 66,51 66,62 48,54"
-        fill="#120A1A"
-      />
-
-      {/* Primary Facet 5: The Forward Dynamic Exchange Leg ('R' Kick / Arrow) */}
-      <polygon
-        points="52,58 72,58 92,90 70,95 48,68"
-        fill="url(#rubbyFacetKick)"
-      />
-
-      {/* Optical Specular Glint: White Diamond Brilliant Reflection */}
-      <polygon
-        points="30,35 55,20 65,30 40,42"
-        fill="url(#rubbyGlint)"
-      />
-
-      {/* Micro-Facet Accents: Refraction Seams */}
-      <line x1="60" y1="15" x2="48" y2="35" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1" />
-      <line x1="72" y1="48" x2="94" y2="65" stroke="#FFA3B8" strokeOpacity="0.3" strokeWidth="0.8" />
-      <line x1="48" y1="88" x2="70" y2="95" stroke="#BE123C" strokeOpacity="0.5" strokeWidth="1" />
-
-      {/* Central Star Specular Glint Dot */}
-      <circle cx="56" cy="34" r="2.2" fill="#FFFFFF" />
-      <circle cx="56" cy="34" r="5" fill="#FFFFFF" fillOpacity="0.25" />
     </svg>
   );
 }
@@ -143,7 +158,13 @@ export default function RubbyLogo({
   const [copiedColor, setCopiedColor] = useState<string | null>(null);
   const [copiedSvg, setCopiedSvg] = useState(false);
 
-  // Responsive dimension mapping
+  useEffect(() => {
+    if (!interactive) return;
+    const handleOpenBrandSpec = () => setShowBrandModal(true);
+    window.addEventListener('open-rubby-brand-spec', handleOpenBrandSpec);
+    return () => window.removeEventListener('open-rubby-brand-spec', handleOpenBrandSpec);
+  }, [interactive]);
+
   const dimensions = {
     xs: { icon: 'w-6 h-6', text: 'text-sm', sub: 'text-[8px]', gap: 'gap-2' },
     sm: { icon: 'w-8 h-8', text: 'text-base', sub: 'text-[9px]', gap: 'gap-2.5' },
@@ -161,39 +182,36 @@ export default function RubbyLogo({
 
   const svgVectorCode = `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="rubbyFacetTop" x1="20" y1="15" x2="80" y2="55" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF3366" />
-      <stop offset="50%" stop-color="#E11D48" />
-      <stop offset="100%" stop-color="#BE123C" />
+    <linearGradient id="crest" x1="12" y1="10" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#120D1A" />
+      <stop offset="55%" stop-color="#0B0812" />
+      <stop offset="100%" stop-color="#1D0813" />
     </linearGradient>
-    <linearGradient id="rubbyFacetLoop" x1="45" y1="20" x2="105" y2="70" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF6584" />
-      <stop offset="60%" stop-color="#E11D48" />
-      <stop offset="100%" stop-color="#9F1239" />
+    <linearGradient id="rim" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.85" />
+      <stop offset="45%" stop-color="#F43F5E" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.8" />
     </linearGradient>
-    <linearGradient id="rubbyFacetStem" x1="25" y1="30" x2="50" y2="105" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#BE123C" />
-      <stop offset="70%" stop-color="#881337" />
-      <stop offset="100%" stop-color="#4C0519" />
+    <linearGradient id="crown" x1="34" y1="28" x2="86" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF85A1" />
+      <stop offset="50%" stop-color="#F43F5E" />
+      <stop offset="100%" stop-color="#E11D48" />
     </linearGradient>
-    <linearGradient id="rubbyFacetKick" x1="50" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF4D6D" />
-      <stop offset="60%" stop-color="#E11D48" />
+    <linearGradient id="vault" x1="50" y1="41" x2="86" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E11D48" />
+      <stop offset="55%" stop-color="#BE123C" />
       <stop offset="100%" stop-color="#881337" />
     </linearGradient>
-    <linearGradient id="rubbyRoseGoldRim" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.8" />
-      <stop offset="50%" stop-color="#F43F5E" stop-opacity="0.4" />
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.7" />
-    </linearGradient>
   </defs>
-  <polygon points="60,10 98,32 98,78 60,100 22,78 22,32" fill="#090B14" stroke="url(#rubbyRoseGoldRim)" stroke-width="2" stroke-linejoin="round" />
-  <polygon points="26,35 48,35 48,88 32,79 26,75" fill="url(#rubbyFacetStem)" />
-  <polygon points="26,35 60,15 88,31 72,48 48,35" fill="url(#rubbyFacetTop)" />
-  <polygon points="72,48 94,35 94,65 72,70 54,58 72,48" fill="url(#rubbyFacetLoop)" />
-  <polygon points="48,42 66,51 66,62 48,54" fill="#120A1A" />
-  <polygon points="52,58 72,58 92,90 70,95 48,68" fill="url(#rubbyFacetKick)" />
-  <circle cx="56" cy="34" r="2.2" fill="#FFFFFF" />
+  <path d="M36 10H84L110 36V84L84 110H36L10 84V36Z" fill="url(#crest)" stroke="url(#rim)" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M39 16H81L104 39V81L81 104H39L16 81V39Z" stroke="#FDA4AF" stroke-opacity="0.16" stroke-width="1" stroke-linejoin="round" />
+  <polygon points="34,28 42,28 42,92 38,92 34,88" fill="#F43F5E" />
+  <polygon points="42,28 50,28 50,92 42,92" fill="#BE123C" />
+  <polygon points="42,28 73,28 86,41 71,44 67,40 42,40" fill="url(#crown)" />
+  <polygon points="71,44 86,41 86,55 73,66 50,66 50,55 67,55 71,51" fill="url(#vault)" />
+  <polygon points="60,66 70,66 89,92 79,92" fill="#F43F5E" />
+  <polygon points="50,66 60,66 79,92 71,92" fill="#881337" />
+  <path d="M73 20.5L74.4 26.6L80.5 28L74.4 29.4L73 35.5L71.6 29.4L65.5 28L71.6 26.6Z" fill="#FFFFFF" />
 </svg>`;
 
   const handleCopySvg = () => {
@@ -202,23 +220,17 @@ export default function RubbyLogo({
     setTimeout(() => setCopiedSvg(false), 2000);
   };
 
-  // High-performance emblem container with subtle ambient glow
   const renderEmblem = () => (
     <div className={`relative ${dimensions.icon} shrink-0 group`}>
-      {/* Outer ambient glow */}
-      <div className="absolute -inset-1 bg-gradient-to-tr from-rose-600 via-rose-500 to-amber-500 rounded-2xl blur-[6px] opacity-40 group-hover:opacity-75 transition duration-300" />
-      
-      {/* Precision Vector Emblem */}
       <div className="relative w-full h-full flex items-center justify-center transform group-hover:scale-105 transition-transform duration-200">
         <RubbyVectorMark className="w-full h-full" isLightMode={isLightMode} />
       </div>
     </div>
   );
 
-  // Icon only variant
   if (variant === 'icon') {
     return (
-      <div 
+      <div
         className={`inline-flex items-center ${className} ${interactive ? 'cursor-pointer' : ''}`}
         onClick={interactive ? () => setShowBrandModal(true) : undefined}
         title="Rubby Master Mark"
@@ -228,10 +240,9 @@ export default function RubbyLogo({
     );
   }
 
-  // Institutional Badge variant
   if (variant === 'badge') {
     return (
-      <div 
+      <div
         onClick={interactive ? () => setShowBrandModal(true) : undefined}
         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 backdrop-blur-md shadow-lg shadow-rose-900/20 ${className} ${interactive ? 'cursor-pointer hover:border-rose-400' : ''}`}
       >
@@ -245,32 +256,33 @@ export default function RubbyLogo({
     );
   }
 
-  // Full & Compact Variants
   return (
     <>
-      <div 
-        className={`inline-flex items-center ${dimensions.gap} ${className}`}
+      <div
+        onClick={interactive ? () => setShowBrandModal(true) : undefined}
+        className={`inline-flex items-center ${dimensions.gap} ${className} ${interactive ? 'cursor-pointer' : ''}`}
       >
         {renderEmblem()}
 
         <div className="flex flex-col text-left select-none">
-          {/* Typographic Identity: Modern Bold Wordmark + Ruby Diamond Accent */}
           <div className="flex items-center gap-1.5 leading-none">
-            <span className={`font-black tracking-[0.08em] ${dimensions.text} font-sans ${
-              isLightMode ? 'text-slate-900' : 'text-white'
-            }`}>
+            <span
+              className={`font-black tracking-[0.16em] ${dimensions.text} font-sans ${
+                isLightMode ? 'text-slate-950' : 'text-white'
+              }`}
+            >
               RUBBY
             </span>
-            {/* Precious Ruby Prism Pip */}
-            <span className="w-1.5 h-1.5 rotate-45 bg-gradient-to-r from-rose-500 to-amber-500 rounded-[1px] shadow-sm shadow-rose-500/80 inline-block" />
+            <span className="w-1.5 h-1.5 rotate-45 bg-gradient-to-r from-rose-500 to-amber-400 rounded-[1px] inline-block" />
           </div>
 
-          {/* Subtitle / Department Lockup */}
           {showSubtitle && variant === 'full' && (
-            <span className={`hidden sm:block font-bold tracking-[0.18em] uppercase font-sans mt-0.5 leading-none ${dimensions.sub} ${
-              isLightMode ? 'text-slate-500' : 'text-rose-400/90'
-            }`}>
-              Global Asset Exchange
+            <span
+              className={`hidden sm:block font-bold tracking-[0.22em] uppercase font-sans mt-1 leading-none ${dimensions.sub} ${
+                isLightMode ? 'text-slate-500' : 'text-rose-400/90'
+              }`}
+            >
+              Capital & Liquidity
             </span>
           )}
         </div>
@@ -286,11 +298,9 @@ export default function RubbyLogo({
               exit={{ opacity: 0, scale: 0.94, y: 16 }}
               className="relative w-full max-w-2xl bg-[#090C16] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl text-white overflow-hidden max-h-[92vh] overflow-y-auto"
             >
-              {/* Luxury ambient backdrop */}
               <div className="absolute top-0 right-0 w-80 h-80 bg-rose-600/15 rounded-full blur-[100px] pointer-events-none" />
               <div className="absolute bottom-0 left-0 w-72 h-72 bg-amber-600/10 rounded-full blur-[90px] pointer-events-none" />
 
-              {/* Close Button */}
               <button
                 type="button"
                 onClick={() => setShowBrandModal(false)}
@@ -299,46 +309,38 @@ export default function RubbyLogo({
                 <X className="w-5 h-5" />
               </button>
 
-              {/* Modal Header */}
               <div className="flex items-center gap-4 mb-6">
-                <div className="w-14 h-14 rounded-2xl border border-rose-500/40 p-2 bg-[#101424] shadow-xl shadow-rose-950/60 shrink-0 flex items-center justify-center">
+                <div className="w-14 h-14 rounded-2xl border border-rose-500/30 p-2 bg-[#101424] shadow-xl shadow-rose-950/60 shrink-0 flex items-center justify-center">
                   <RubbyVectorMark className="w-full h-full" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white font-sans">
-                      Rubby Brand Architecture
-                    </h2>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase tracking-wider">
-                      Vector Mark
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Mathematical isometric gemstone geometry, interlocking liquidity facets, and institutional typography.
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white font-sans">
+                    Rubby Brand Architecture
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5 font-mono">
+                    Emerald-Cut Octagonal Crest · Sculpted 'R' Monogram · Pure SVG Vectors
                   </p>
                 </div>
               </div>
 
-              {/* Showcase Banner */}
               <div className="p-6 rounded-2xl bg-gradient-to-br from-[#121628] to-[#0A0D18] border border-white/5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-rose-400 mb-1">
                     Design Constitution & Geometry
                   </span>
                   <h3 className="text-lg font-bold text-white mb-1.5">
-                    The Hexagonal Prism & Monogram 'R'
+                    The Emerald-Cut Crest & Faceted 'R'
                   </h3>
                   <p className="text-xs text-slate-300 max-w-sm leading-relaxed">
-                    Built on strict vector mathematics, the emblem synthesizes the 6-point pavilion of a brilliant ruby gemstone with the dynamic forward leg of an 'R', signifying continuous liquidity and instant settlement.
+                    Constructed on a 120x120 architectural grid, the chamfered obsidian crest frames a precision-faceted ruby 'R' with a sunlit crown bevel, garnet shadow pavilion, and 4-point shoulder brilliance.
                   </p>
                 </div>
 
-                <div className="w-32 h-32 rounded-2xl p-3 bg-[#080B14] border-2 border-rose-500/40 shadow-2xl shadow-rose-900/40 shrink-0 flex items-center justify-center">
+                <div className="w-32 h-32 rounded-2xl p-3 bg-[#080B14] border border-rose-500/30 shadow-2xl shadow-rose-900/40 shrink-0 flex items-center justify-center">
                   <RubbyVectorMark className="w-full h-full" />
                 </div>
               </div>
 
-              {/* Brand Color System */}
               <div className="mb-6">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
                   <span>Official Palette Tokens</span>
@@ -347,10 +349,10 @@ export default function RubbyLogo({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { name: 'Imperial Ruby', hex: '#E11D48', desc: 'Primary Brand Token', bg: 'bg-[#E11D48]' },
-                    { name: 'Rose Glint', hex: '#FF4D6D', desc: 'Prismatic Highlight', bg: 'bg-[#FF4D6D]' },
-                    { name: 'Royal Garnet', hex: '#881337', desc: 'Pavilion Shadow', bg: 'bg-[#881337]' },
-                    { name: 'Obsidian Velvet', hex: '#090A11', desc: 'Exchange Canvas', bg: 'bg-[#090A11]' },
+                    { name: 'Imperial Ruby', hex: '#E11D48', bg: 'bg-[#E11D48]' },
+                    { name: 'Crown Rose', hex: '#FF85A1', bg: 'bg-[#FF85A1]' },
+                    { name: 'Royal Garnet', hex: '#881337', bg: 'bg-[#881337]' },
+                    { name: 'Obsidian Crest', hex: '#0B0812', bg: 'bg-[#0B0812]' }
                   ].map(color => (
                     <button
                       key={color.hex}
@@ -375,12 +377,11 @@ export default function RubbyLogo({
                 </div>
               </div>
 
-              {/* Vector Code & Usage */}
               <div className="p-4 rounded-2xl bg-black/40 border border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                   <span className="text-xs font-bold text-white block">Production Scalable SVG</span>
                   <span className="text-[11px] text-slate-400 block">
-                    Zero blur at any resolution. Pure mathematical vectors.
+                    Sharp at 16px favicon or 4K presentation scale.
                   </span>
                 </div>
 

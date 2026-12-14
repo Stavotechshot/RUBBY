@@ -247,7 +247,7 @@ export default function RateAlerts({
   };
 
   return (
-    <div className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl space-y-5 text-slate-900 dark:text-white transition-colors">
+    <div className="smoked-glass border rounded-3xl p-6 space-y-5 text-slate-900 dark:text-white transition-colors">
       
       {/* Dynamic Alert Banner */}
       <div className="flex items-center justify-between pointer-events-auto">

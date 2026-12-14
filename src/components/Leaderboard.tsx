@@ -53,7 +53,7 @@ export default function Leaderboard({ userTradeVolume }: LeaderboardProps) {
   }, [leaderboardData]);
 
   return (
-    <div className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl space-y-4 flex flex-col justify-between text-slate-900 dark:text-white transition-colors">
+    <div className="smoked-glass border rounded-3xl p-6 space-y-4 flex flex-col justify-between text-slate-900 dark:text-white transition-colors">
       
       <div>
         {/* Header section detailing prizes */}
@@ -157,7 +157,7 @@ export default function Leaderboard({ userTradeVolume }: LeaderboardProps) {
 
       {/* Footer detailing user's standing */}
       {currentUserData && (
-        <div className="mt-4 bg-slate-50 dark:bg-[#131A2E] text-slate-900 dark:text-white rounded-2xl p-4 flex items-center justify-between border border-slate-200 dark:border-white/10">
+        <div className="mt-4 smoked-glass-inset text-slate-900 dark:text-white rounded-2xl p-4 flex items-center justify-between border">
           <div className="flex items-center gap-2.5">
             <Zap className="w-5 h-5 text-rose-500 fill-rose-500" />
             <div>

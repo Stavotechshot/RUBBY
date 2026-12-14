@@ -128,7 +128,7 @@ export default function BillPaymentsView({
   return (
     <div className="space-y-6">
       {/* Top Value Banner */}
-      <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl relative overflow-hidden`}>
+      <div className="p-6 rounded-3xl border smoked-glass relative overflow-hidden">
         <div className="max-w-3xl space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 font-bold text-[11px] uppercase tracking-wider">
             <Zap className="w-3.5 h-3.5" />
@@ -144,13 +144,13 @@ export default function BillPaymentsView({
 
         {/* Quick Balance Cards */}
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className={`p-3 rounded-2xl border ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'}`}>
+          <div className="p-3 rounded-2xl border smoked-glass-inset">
             <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Naira Wallet Balance</span>
             <span className="text-base font-extrabold text-rose-500 font-mono">
               ₦{nairaBalance.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
             </span>
           </div>
-          <div className={`p-3 rounded-2xl border ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'}`}>
+          <div className="p-3 rounded-2xl border smoked-glass-inset">
             <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Cedis Wallet Balance</span>
             <span className="text-base font-extrabold text-indigo-500 font-mono">
               GH₵{cedisBalance.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
@@ -218,10 +218,8 @@ export default function BillPaymentsView({
                   }}
                   className={`p-4 rounded-2xl border text-left transition-all cursor-pointer relative flex items-start gap-3.5 ${
                     isSelected
-                      ? 'bg-rose-500/10 border-rose-500 ring-2 ring-rose-500/20'
-                      : isLightMode
-                        ? 'bg-white hover:bg-slate-50 border-slate-200'
-                        : 'bg-[#0E1322] hover:bg-white/5 border-white/10'
+                      ? 'smoked-glass bg-rose-500/12 border-rose-500 ring-2 ring-rose-500/20'
+                      : 'smoked-glass hover:border-rose-500/35'
                   }`}
                 >
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 p-1 flex items-center justify-center shrink-0 border border-slate-200/50 dark:border-white/10 shadow-sm overflow-hidden">
@@ -246,7 +244,7 @@ export default function BillPaymentsView({
 
         {/* Right Column: Checkout Execution Form & Receipt */}
         <div className="lg:col-span-5">
-          <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl space-y-5 relative`}>
+          <div className="p-6 rounded-3xl border smoked-glass space-y-5 relative">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
               <div className="flex items-center gap-3">

@@ -195,7 +195,7 @@ export default function CryptoDepositView({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl relative overflow-hidden`}>
+      <div className="p-6 rounded-3xl border smoked-glass relative overflow-hidden">
         <div className="max-w-3xl space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 font-bold text-[11px] uppercase tracking-wider">
             <Coins className="w-3.5 h-3.5" />
@@ -212,7 +212,7 @@ export default function CryptoDepositView({
         {/* Live Rates Ribbon */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
           {SUPPORTED_CRYPTO.map(asset => (
-            <div key={asset.id} className={`p-3 rounded-2xl border ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'} flex items-center justify-between`}>
+            <div key={asset.id} className="p-3 rounded-2xl border smoked-glass-inset flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-bold text-sm">
                   {asset.icon}
@@ -235,7 +235,7 @@ export default function CryptoDepositView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Asset Selection & Network Picker */}
         <div className="lg:col-span-5 space-y-4">
-          <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl space-y-4`}>
+          <div className="p-6 rounded-3xl border smoked-glass space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               1. Choose Crypto Asset
             </h3>
@@ -344,7 +344,7 @@ export default function CryptoDepositView({
 
         {/* Right Column: Address, QR Simulation & Test Inbound Trigger */}
         <div className="lg:col-span-7 space-y-4">
-          <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl space-y-5`}>
+          <div className="p-6 rounded-3xl border smoked-glass space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
               <div>
                 <span className="text-[10px] uppercase font-mono tracking-wider text-rose-500 font-bold block">

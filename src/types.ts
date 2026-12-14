@@ -1,3 +1,5 @@
+import { avatarTraderVipImg } from './assets/cardImages';
+
 export enum Currency {
   NGN = 'NGN',
   GHS = 'GHS',
@@ -67,6 +69,80 @@ export interface SupportMessage {
   sender: 'user' | 'agent';
   text: string;
   createdAt: string;
+}
+
+export type MarketplaceCategory = 'gift_card' | 'virtual_number' | 'subscription' | 'esim';
+
+export interface MarketplaceListing {
+  id: string;
+  title: string;
+  category: MarketplaceCategory;
+  brandId: string;
+  faceValueUSD: number;
+  discountPercent: number;
+  priceNGN: number;
+  priceGHS: number;
+  sellerName: string;
+  sellerVerified: boolean;
+  sellerRating: number;
+  completionRate: number;
+  stock: number;
+  deliverySpeed: string;
+  region: string;
+  description: string;
+  isUserCreated?: boolean;
+}
+
+export type EscrowStatus = 'escrow_locked' | 'asset_delivered' | 'completed' | 'disputed' | 'refunded';
+
+export interface EscrowMessage {
+  id: string;
+  sender: 'you' | 'counterparty' | 'mediator';
+  text: string;
+  timestamp: string;
+}
+
+export interface EscrowOrder {
+  id: string;
+  orderRef: string;
+  listingId: string;
+  itemTitle: string;
+  category: MarketplaceCategory;
+  role: 'buyer' | 'seller';
+  counterpartyName: string;
+  counterpartyVerified: boolean;
+  amount: number;
+  currency: Currency;
+  status: EscrowStatus;
+  deliveredCredential?: string;
+  disputeReason?: string;
+  disputeResolutionNote?: string;
+  createdAt: string;
+  escrowExpiresAt: string;
+  messages: EscrowMessage[];
+}
+
+export interface ReferralInvite {
+  id: string;
+  name: string;
+  maskedEmail: string;
+  joinedAt: string;
+  tier: 'Tier 1' | 'Tier 2' | 'VIP';
+  totalVolumeUSD: number;
+  commissionEarnedNGN: number;
+  status: 'active' | 'pending_kyc';
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  role: 'trader' | 'merchant';
+  kycTier: 'Tier 1' | 'Tier 2' | 'Tier 3 Institutional';
+  storeName?: string;
+  merchantRating?: number;
+  completedTrades: number;
 }
 
 export const SUPPORTED_BRANDS: GiftCardBrand[] = [
@@ -268,7 +344,7 @@ export const INITIAL_LEADERBOARD: LeaderboardUser[] = [
   { rank: 1, name: 'Tunde Alfred', avatar: '', tradeVolumeUSD: 24500, rewardAmount: '₦150,050' },
   { rank: 2, name: 'Amara Koffi', avatar: '', tradeVolumeUSD: 19800, rewardAmount: 'GH₵1,800' },
   { rank: 3, name: 'Ezenwa Chidi', avatar: '', tradeVolumeUSD: 15400, rewardAmount: '₦80,000' },
-  { rank: 4, name: 'You (Rubby Trader)', avatar: '/src/assets/images/avatar_trader_vip_1791674394339.jpg', tradeVolumeUSD: 0, rewardAmount: '₦0', isCurrentUser: true },
+  { rank: 4, name: 'You (Rubby Trader)', avatar: avatarTraderVipImg, tradeVolumeUSD: 0, rewardAmount: '₦0', isCurrentUser: true },
   { rank: 5, name: 'Grace Danso', avatar: '', tradeVolumeUSD: 12200, rewardAmount: 'GH₵900' },
   { rank: 6, name: 'Olukayode J.', avatar: '', tradeVolumeUSD: 9800, rewardAmount: '₦40,000' },
 ];

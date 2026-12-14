@@ -313,7 +313,7 @@ export default function TransactionHistory({ trades, walletTransactions, onViewR
   const currencySymbol = (c: Currency) => c === Currency.NGN ? '₦' : 'GH₵';
 
   return (
-    <div className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl text-slate-900 dark:text-white transition-colors space-y-4">
+    <div className="smoked-glass border rounded-3xl p-6 text-slate-900 dark:text-white transition-colors space-y-4">
       
       {/* Title Header with Export Action */}
       <div className="flex items-center justify-between">

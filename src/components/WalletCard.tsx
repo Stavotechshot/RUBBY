@@ -138,6 +138,7 @@ export default function WalletCard({
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [successDetails, setSuccessDetails] = useState<string | null>(null);
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
   const virtualAccountDetails = {
     bank: 'Rubby Microfinance / Providus Bank',
@@ -194,15 +195,16 @@ export default function WalletCard({
 
   const handleWithdrawSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setWithdrawError(null);
     const parsedAmount = parseFloat(amount);
     const balance = activeTab === Currency.NGN ? nairaBalance : cedisBalance;
 
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      alert('Please enter a valid amount.');
+      setWithdrawError('Please enter a valid withdrawal amount.');
       return;
     }
     if (parsedAmount > balance) {
-      alert('Insufficient wallet balance.');
+      setWithdrawError('Insufficient wallet balance for this withdrawal.');
       return;
     }
 
@@ -260,7 +262,7 @@ export default function WalletCard({
   const currencySymbol = activeTab === Currency.NGN ? '₦' : 'GH₵';
 
   return (
-    <div id="rubby-wallet-card-container" className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl dark:shadow-2xl text-slate-900 dark:text-white transition-all duration-300">
+    <div id="rubby-wallet-card-container" className="smoked-glass border rounded-3xl p-6 text-slate-900 dark:text-white transition-all duration-300">
       {/* Wallet Selector Tabs */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex bg-slate-100 dark:bg-white/5 p-1 rounded-full border border-slate-200 dark:border-white/5">
@@ -340,6 +342,7 @@ export default function WalletCard({
             id="btn-trigger-withdraw"
             onClick={() => {
               setSuccessDetails(null);
+              setWithdrawError(null);
               setShowWithdrawModal(true);
             }}
             className="flex items-center justify-center gap-2 bg-black/25 hover:bg-black/35 text-white border border-white/20 font-bold text-xs py-2.5 px-4 rounded-xl transition-all active:scale-95 cursor-pointer backdrop-blur-sm"
@@ -633,7 +636,7 @@ export default function WalletCard({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/10 rounded-3xl p-6 w-full max-w-md shadow-2xl relative text-slate-900 dark:text-white"
+              className="smoked-glass-strong border rounded-3xl p-6 w-full max-w-md relative text-slate-900 dark:text-white"
             >
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
                 Top Up {activeTab === Currency.NGN ? 'Naira Wallet' : 'Cedis Wallet'}
@@ -747,7 +750,7 @@ export default function WalletCard({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/10 rounded-3xl p-6 w-full max-w-md shadow-2xl relative text-slate-900 dark:text-white"
+              className="smoked-glass-strong border rounded-3xl p-6 w-full max-w-md relative text-slate-900 dark:text-white"
             >
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
                 Withdraw to Bank / MoMo
@@ -854,11 +857,23 @@ export default function WalletCard({
                       min="50"
                       max={currentBalance}
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onChange={(e) => {
+                        setAmount(e.target.value);
+                        if (withdrawError) setWithdrawError(null);
+                      }}
                       placeholder={`Min ${currencySymbol}${activeTab === Currency.NGN ? '1,000' : '20'}`}
                       className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-white/10 rounded-lg bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none font-bold"
                     />
                   </div>
+
+                  {withdrawError && (
+                    <div
+                      role="alert"
+                      className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold"
+                    >
+                      {withdrawError}
+                    </div>
+                  )}
 
                   <div className="flex gap-2 pt-2">
                     <button
@@ -948,7 +963,7 @@ export default function WalletCard({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/10 rounded-3xl p-6 w-full max-w-sm shadow-2xl relative text-slate-900 dark:text-white text-center"
+              className="smoked-glass-strong border rounded-3xl p-6 w-full max-w-sm relative text-slate-900 dark:text-white text-center"
             >
               {/* Close Button top-right */}
               <button

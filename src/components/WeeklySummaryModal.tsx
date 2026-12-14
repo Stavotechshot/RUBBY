@@ -90,7 +90,7 @@ export default function WeeklySummaryModal({ isOpen, onClose, trades }: WeeklySu
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-          className="relative w-full max-w-lg overflow-hidden border border-slate-200 dark:border-white/10 rounded-3xl bg-white dark:bg-[#0E1322] text-slate-900 dark:text-white shadow-2xl p-6"
+          className="relative w-full max-w-lg overflow-hidden border rounded-3xl smoked-glass-strong text-slate-900 dark:text-white p-6"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

@@ -104,7 +104,7 @@ export default function SecurityPanel() {
   };
 
   return (
-    <div className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl space-y-6 text-slate-900 dark:text-white transition-colors">
+    <div className="smoked-glass border rounded-3xl p-6 space-y-6 text-slate-900 dark:text-white transition-colors">
       
       {/* 1. Header */}
       <div className="flex items-center justify-between">
@@ -326,7 +326,7 @@ export default function SecurityPanel() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-sm p-6 rounded-3xl bg-[#0E1322] border border-rose-500/30 text-white text-center shadow-2xl relative overflow-hidden"
+              className="w-full max-w-sm p-6 rounded-3xl smoked-glass-strong border border-rose-500/30 text-slate-900 dark:text-white text-center relative overflow-hidden"
             >
               <button
                 type="button"

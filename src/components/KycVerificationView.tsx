@@ -69,7 +69,7 @@ export default function KycVerificationView({ isLightMode = false }: KycViewProp
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl relative overflow-hidden`}>
+      <div className="p-6 rounded-3xl border smoked-glass relative overflow-hidden">
         <div className="max-w-3xl space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-500 dark:text-rose-400 font-bold text-[11px] uppercase tracking-wider">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -169,7 +169,7 @@ export default function KycVerificationView({ isLightMode = false }: KycViewProp
       {/* Verification Action Forms */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Tier 2 Form: BVN / NIN Verification */}
-        <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl space-y-4`}>
+        <div className="p-6 rounded-3xl border smoked-glass space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -279,7 +279,7 @@ export default function KycVerificationView({ isLightMode = false }: KycViewProp
         </div>
 
         {/* Tier 3 Form: Proof of Address & Liveness */}
-        <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl space-y-4`}>
+        <div className="p-6 rounded-3xl border smoked-glass space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">

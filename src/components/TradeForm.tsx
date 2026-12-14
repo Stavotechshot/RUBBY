@@ -1,88 +1,61 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  DollarSign, 
-  HelpCircle, 
-  Upload, 
-  CheckCircle, 
-  ChevronRight, 
-  Sparkles, 
-  ShieldCheck, 
-  Coins, 
+import {
+  DollarSign,
+  Upload,
+  CheckCircle,
+  ChevronRight,
+  Sparkles,
+  ShieldCheck,
   AlertCircle,
-  FileImage,
   Flame,
   Camera,
-  Scan,
   Layers,
   Check,
-  CreditCard
+  RotateCw
 } from 'lucide-react';
 import { Currency, GiftCardBrand, SUPPORTED_BRANDS, Trade } from '../types';
 import BrandLogo from './BrandLogo';
+import RealtimeGiftCard, {
+  AUTHENTIC_GIFT_CARD_SPECS,
+  AuthenticGiftCardSpec
+} from './RealtimeGiftCard';
+
+export interface RepeatTradePreset {
+  brandId: string;
+  cardValue: number;
+  tradeType: 'e-code' | 'physical';
+  customTag?: string;
+}
 
 interface TradeFormProps {
   onTradeCreated: (trade: Omit<Trade, 'id' | 'createdAt' | 'receiptNumber' | 'status'>) => void;
   currency: Currency;
   onCurrencyChange: (currency: Currency) => void;
   liveRates?: Record<string, { NGN: number; GHS: number }>;
+  repeatTradePreset?: RepeatTradePreset | null;
+  onConsumeRepeatPreset?: () => void;
 }
 
-// Real photorealistic card photo assets for verified merchant vouchers
-const REAL_CARD_OPTIONS = [
-  { 
-    id: 'apple', 
-    name: 'Apple $100 Card', 
-    image: '/src/assets/images/apple_gift_card_1791830736615.jpg',
-    tag: 'Retail Sticker Card',
-    value: 100
-  },
-  { 
-    id: 'steam', 
-    name: 'Steam $100 Card', 
-    image: '/src/assets/images/steam_wallet_card_1791830754810.jpg',
-    tag: 'Gaming Barcode',
-    value: 100
-  },
-  { 
-    id: 'razer', 
-    name: 'Razer Gold $100', 
-    image: '/src/assets/images/razer_gold_card_1791830772750.jpg',
-    tag: 'Carbon Foil Card',
-    value: 100
-  },
-  { 
-    id: 'vanilla', 
-    name: 'Vanilla Visa $200', 
-    image: '/src/assets/images/vanilla_visa_card_1791830790321.jpg',
-    tag: 'Chip & Hologram',
-    value: 200
-  },
-  { 
-    id: 'amazon', 
-    name: 'Amazon $100 Card', 
-    image: '/src/assets/images/amazon_gift_card_1791830811971.jpg',
-    tag: 'Matte Smile Card',
-    value: 100
-  },
-  { 
-    id: 'google', 
-    name: 'Google Play $50', 
-    image: '/src/assets/images/google_play_card_1791830862088.jpg',
-    tag: 'Official Prism',
-    value: 50
-  },
-];
-
-export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, liveRates }: TradeFormProps) {
+export default function TradeForm({
+  onTradeCreated,
+  currency,
+  onCurrencyChange,
+  liveRates,
+  repeatTradePreset,
+  onConsumeRepeatPreset
+}: TradeFormProps) {
   const [selectedBrand, setSelectedBrand] = useState<GiftCardBrand>(SUPPORTED_BRANDS[0]);
   const [cardValue, setCardValue] = useState<string>('100');
   const [tradeType, setTradeType] = useState<'e-code' | 'physical'>('e-code');
   const [inputCode, setInputCode] = useState<string>('');
   const [customTagInput, setCustomTagInput] = useState<string>('');
-  
-  // Real card photo upload state
-  const [uploadedCardImage, setUploadedCardImage] = useState<string | null>(null);
+  const [isPreviewFlipped, setIsPreviewFlipped] = useState(false);
+
+  // Real card photo / verified specimen upload state
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadedPhotoDataUrl, setUploadedPhotoDataUrl] = useState<string | null>(null);
+  const [attachedSpecimenId, setAttachedSpecimenId] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [isSuccessAnimated, setIsSuccessAnimated] = useState(false);
 
@@ -90,42 +63,77 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
   const [isScanningOcr, setIsScanningOcr] = useState(false);
   const [ocrSuccess, setOcrSuccess] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
-  const [batchCodesText, setBatchCodesText] = useState('STEAM-9481-2041-9921\nSTEAM-3841-8842-1052\nSTEAM-7721-6541-3391');
+  const [batchCodesText, setBatchCodesText] = useState(
+    'STEAM-9481-2041-9921\nSTEAM-3841-8842-1052\nSTEAM-7721-6541-3391'
+  );
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // Listener for Repeat Trade
+  const activeSpec: AuthenticGiftCardSpec = useMemo(() => {
+    return (
+      AUTHENTIC_GIFT_CARD_SPECS.find(s => s.id === selectedBrand.id) ||
+      AUTHENTIC_GIFT_CARD_SPECS[0]
+    );
+  }, [selectedBrand.id]);
+
+  // Featured specimen list: always include active brand first + top 5 popular brands
+  const quickSpecimens = useMemo(() => {
+    const orderedIds = Array.from(
+      new Set([selectedBrand.id, 'apple', 'steam', 'razer', 'vanilla', 'amazon', 'googleplay'])
+    ).slice(0, 6);
+    return orderedIds
+      .map(id => AUTHENTIC_GIFT_CARD_SPECS.find(s => s.id === id))
+      .filter((s): s is AuthenticGiftCardSpec => Boolean(s));
+  }, [selectedBrand.id]);
+
+  const attachVerifiedSpecimen = (brandId: string) => {
+    setUploadedPhotoDataUrl(null);
+    setAttachedSpecimenId(brandId);
+    setUploadedFileName(`${brandId}_verified_card.png`);
+    setFormError(null);
+  };
+
+  const applyRepeatPreset = (preset: RepeatTradePreset) => {
+    const brand = SUPPORTED_BRANDS.find(b => b.id === preset.brandId);
+    if (brand) {
+      setSelectedBrand(brand);
+    }
+    setCardValue(preset.cardValue.toString());
+    setTradeType(preset.tradeType);
+    setCustomTagInput(preset.customTag || '');
+    setFormError(null);
+    setIsPreviewFlipped(false);
+    if (preset.tradeType === 'e-code') {
+      setIsBatchMode(false);
+      setInputCode(`CLAIM-${Math.floor(1000 + Math.random() * 9000)}-PIN`);
+    } else {
+      attachVerifiedSpecimen(preset.brandId);
+    }
+    const container = document.getElementById('trade-form-container');
+    if (container) {
+      container.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    if (repeatTradePreset) {
+      applyRepeatPreset(repeatTradePreset);
+      onConsumeRepeatPreset?.();
+    }
+  }, [repeatTradePreset]);
+
   useEffect(() => {
     const handleRepeat = (e: Event) => {
-      const customEvent = e as CustomEvent<{ brandId: string; cardValue: number; tradeType: 'e-code' | 'physical'; customTag?: string }>;
-      const { brandId, cardValue, tradeType: repTradeType, customTag } = customEvent.detail;
-      const brand = SUPPORTED_BRANDS.find(b => b.id === brandId);
-      if (brand) {
-        setSelectedBrand(brand);
-      }
-      setCardValue(cardValue.toString());
-      setTradeType(repTradeType);
-      setCustomTagInput(customTag || '');
-      if (repTradeType === 'e-code') {
-        setInputCode(`CLAIM-${Math.floor(1000 + Math.random() * 9000)}-PIN`);
-      } else {
-        setUploadedFileName(`${brandId}_card_upload.jpg`);
-      }
-
-      // Auto scroll container to view TradeForm
-      const container = document.getElementById('trade-form-container');
-      if (container) {
-        container.scrollIntoView({ behavior: 'smooth' });
+      const customEvent = e as CustomEvent<RepeatTradePreset>;
+      if (customEvent.detail) {
+        applyRepeatPreset(customEvent.detail);
       }
     };
     window.addEventListener('repeat-rubby-trade', handleRepeat);
     return () => window.removeEventListener('repeat-rubby-trade', handleRepeat);
   }, []);
 
-  // Filter gift card options categories
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  
-  const categories = useMemo(() => {
-    return ['All', 'Gaming', 'Digital', 'Retail'];
-  }, []);
+  const categories = useMemo(() => ['All', 'Gaming', 'Digital', 'Retail'], []);
 
   const filteredBrands = useMemo(() => {
     if (selectedCategory === 'All') return SUPPORTED_BRANDS;
@@ -139,69 +147,112 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
     return selectedBrand.rates[currency];
   }, [selectedBrand, currency, liveRates]);
 
+  const parsedValue = useMemo(() => {
+    const v = parseFloat(cardValue);
+    return isNaN(v) || v <= 0 ? 0 : v;
+  }, [cardValue]);
+
   const payoutAmount = useMemo(() => {
-    const value = parseFloat(cardValue);
-    if (isNaN(value) || value <= 0) return 0;
-    // Physical cards usually get an extra visual incentive (e.g. +₦10/$ or +0.15 GH₵/$)
-    const activeRate = tradeType === 'physical' ? currentRate + (currency === Currency.NGN ? 15 : 0.25) : currentRate;
-    return value * activeRate;
-  }, [cardValue, currentRate, tradeType, currency]);
+    if (parsedValue <= 0) return 0;
+    const activeRate =
+      tradeType === 'physical'
+        ? currentRate + (currency === Currency.NGN ? 15 : 0.25)
+        : currentRate;
+    return parsedValue * activeRate;
+  }, [parsedValue, currentRate, tradeType, currency]);
 
   const rewardPoints = useMemo(() => {
-    const value = parseFloat(cardValue);
-    if (isNaN(value) || value <= 0) return 0;
-    return Math.floor(value * 2.5); // 2.5 Rubby Points per USD traded
-  }, [cardValue]);
+    if (parsedValue <= 0) return 0;
+    return Math.floor(parsedValue * 2.5);
+  }, [parsedValue]);
+
+  const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setFormError('Please select a valid image file (PNG, JPG, WEBP).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setUploadedPhotoDataUrl(reader.result);
+        setAttachedSpecimenId(null);
+        setUploadedFileName(file.name);
+        setFormError(null);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSellInstantly = (e: React.FormEvent) => {
     e.preventDefault();
-    const value = parseFloat(cardValue);
-    if (isNaN(value) || value <= 0) {
-      alert('Please enter a valid card face value.');
+    setFormError(null);
+    if (parsedValue <= 0) {
+      setFormError('Please enter a valid card face value greater than $0.');
       return;
     }
 
-    if (tradeType === 'e-code' && !inputCode.trim()) {
-      alert('Please enter your 16-digit e-code PIN or voucher code to trade.');
+    if (tradeType === 'e-code' && !isBatchMode && !inputCode.trim()) {
+      setFormError('Please enter your e-code PIN or click Scan PIN to continue.');
+      return;
+    }
+
+    if (tradeType === 'e-code' && isBatchMode && !batchCodesText.trim()) {
+      setFormError('Please paste at least one voucher code in batch upload mode.');
       return;
     }
 
     if (tradeType === 'physical' && !uploadedFileName) {
-      alert('Please upload or select a card mockup photo for transaction processing.');
+      setFormError('Please upload your card photo or attach a verified card specimen before submitting.');
       return;
     }
 
-    // Pass trade options to parent
     onTradeCreated({
       brandId: selectedBrand.id,
       brandName: selectedBrand.name,
-      cardValue: value,
+      cardValue: parsedValue,
       currencyOutput: currency,
-      rate: tradeType === 'physical' ? currentRate + (currency === Currency.NGN ? 15 : 0.25) : currentRate,
-      payoutAmount: payoutAmount,
-      codeOrPin: tradeType === 'e-code' ? inputCode : undefined,
-      cardImage: tradeType === 'physical' ? uploadedFileName || 'physical_card_upload.png' : undefined,
-      customTag: customTagInput.trim() || undefined,
+      rate:
+        tradeType === 'physical'
+          ? currentRate + (currency === Currency.NGN ? 15 : 0.25)
+          : currentRate,
+      payoutAmount,
+      codeOrPin:
+        tradeType === 'e-code'
+          ? isBatchMode
+            ? batchCodesText.trim().split('\n')[0]
+            : inputCode
+          : undefined,
+      cardImage:
+        tradeType === 'physical' ? uploadedFileName || 'physical_card_upload.png' : undefined,
+      customTag: customTagInput.trim() || undefined
     });
 
-    // Reset controls & trigger success confetti/animation state
     setIsSuccessAnimated(true);
     setTimeout(() => {
       setIsSuccessAnimated(false);
       setInputCode('');
-      setUploadedCardImage(null);
+      setUploadedPhotoDataUrl(null);
+      setAttachedSpecimenId(null);
       setUploadedFileName(null);
       setCustomTagInput('');
+      setFormError(null);
     }, 3000);
   };
 
+  const attachedSpecimenSpec = attachedSpecimenId
+    ? AUTHENTIC_GIFT_CARD_SPECS.find(s => s.id === attachedSpecimenId) || activeSpec
+    : null;
+
+  const currencySymbol = currency === Currency.NGN ? '₦' : 'GH₵';
+
   return (
-    <div className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl dark:shadow-2xl text-slate-900 dark:text-white flex flex-col justify-between h-full relative overflow-hidden transition-colors">
-      
+    <div className="smoked-glass border rounded-3xl p-6 text-slate-900 dark:text-white flex flex-col justify-between h-full relative overflow-hidden transition-colors">
       {/* Visual Success Overlay */}
       <AnimatePresence>
         {isSuccessAnimated && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -219,15 +270,16 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
             <h4 className="text-xl font-extrabold tracking-tight mb-2 font-sans text-slate-900 dark:text-white">
               Transaction Initiated!
             </h4>
-            
+
             <p className="text-xs text-slate-600 dark:text-slate-300 max-w-xs leading-relaxed mb-6">
-              Our automated settlement engine is verifying the authenticity of your <strong>{selectedBrand.name}</strong> card voucher. Funds will land in your balance inside 5 seconds!
+              Our automated settlement engine is verifying the authenticity of your{' '}
+              <strong>{selectedBrand.name}</strong> card voucher. Funds will land in your balance inside 5 seconds!
             </p>
 
             <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-3.5 py-2 rounded-xl text-xs">
               <Sparkles className="w-4 h-4 text-amber-500 animate-spin" />
               <span className="text-slate-800 dark:text-white/80 font-mono text-[11px] font-semibold">
-                +{rewardPoints} Rubby Points Pending 🪙
+                +{rewardPoints} Rubby Points Pending
               </span>
             </div>
           </motion.div>
@@ -291,8 +343,8 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
           ))}
         </div>
 
-        {/* Horizontal Brand Carousel */}
-        <div className="grid grid-cols-5 gap-2 mb-6 max-h-48 overflow-y-auto pr-1">
+        {/* Brand Carousel */}
+        <div className="grid grid-cols-5 gap-2 mb-5 max-h-44 overflow-y-auto pr-1">
           {filteredBrands.map(brand => {
             const isSelected = selectedBrand.id === brand.id;
             return (
@@ -300,10 +352,13 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                 type="button"
                 id={`brand-select-${brand.id}`}
                 key={brand.id}
-                onClick={() => setSelectedBrand(brand)}
-                className={`flex flex-col items-center justify-center p-2.5 rounded-2xl border transition-all relative cursor-pointer ${
-                  isSelected 
-                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/15 shadow-md shadow-rose-500/10 scale-95 ring-1 ring-rose-500/30' 
+                onClick={() => {
+                  setSelectedBrand(brand);
+                  setIsPreviewFlipped(false);
+                }}
+                className={`flex flex-col items-center justify-center p-2 rounded-2xl border transition-all relative cursor-pointer ${
+                  isSelected
+                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/15 shadow-md shadow-rose-500/10 scale-95 ring-1 ring-rose-500/30'
                     : 'border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/20 bg-slate-50/60 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                 }`}
               >
@@ -312,8 +367,10 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                     Hot
                   </span>
                 )}
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-1.5 transition-transform group-hover:scale-105 shadow-inner ${brand.color}`}>
-                  <BrandLogo brandId={brand.id} className="w-5 h-5 text-current" />
+                <div
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center mb-1 shadow-inner ${brand.color}`}
+                >
+                  <BrandLogo brandId={brand.id} className="w-4 h-4 text-current" />
                 </div>
                 <span className="text-[10px] font-semibold text-slate-800 dark:text-white/95 text-center tracking-tight truncate w-full">
                   {brand.name.split(' ')[0]}
@@ -323,10 +380,46 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
           })}
         </div>
 
+        {/* Live Real-Time Gift Card Preview Strip */}
+        <div className="mb-5 p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-[#080B14] grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+          <div className="sm:col-span-7 flex justify-center">
+            <RealtimeGiftCard
+              card={activeSpec}
+              denomination={parsedValue > 0 ? parsedValue : activeSpec.defaultDenomination}
+              liveRateText={`${currencySymbol}${currentRate}/$`}
+              isFlipped={isPreviewFlipped}
+              onToggleFlip={() => setIsPreviewFlipped(p => !p)}
+            />
+          </div>
+          <div className="sm:col-span-5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-rose-500 font-bold">
+                Live Physical Card
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsPreviewFlipped(p => !p)}
+                className="text-[10px] font-bold text-rose-500 hover:text-rose-600 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCw className="w-3 h-3" />
+                <span>{isPreviewFlipped ? 'Front' : 'Flip Back'}</span>
+              </button>
+            </div>
+            <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
+              {activeSpec.brandName} · ${parsedValue > 0 ? parsedValue : activeSpec.defaultDenomination} USD
+            </p>
+            <p className="text-[11px] font-mono text-emerald-500 font-bold tabular-nums">
+              Rate: {currencySymbol}{currentRate}/$ ({activeSpec.region})
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+              Updates live as you type a value or switch brands. Tap card to inspect magnetic stripe, scratch foil & barcode.
+            </p>
+          </div>
+        </div>
+
         {/* Input Details */}
         <form onSubmit={handleSellInstantly} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            
             {/* Card Value Field */}
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-white/60 mb-1.5">
@@ -342,8 +435,8 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                   min="5"
                   max="5000"
                   value={cardValue}
-                  onChange={(e) => setCardValue(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 dark:border-white/10 rounded-xl bg-slate-50 dark:bg-white/5 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition"
+                  onChange={e => setCardValue(e.target.value)}
+                  className="w-full pl-8 pr-3 py-2 text-sm border border-slate-200 dark:border-white/10 rounded-xl bg-slate-50 dark:bg-white/5 font-bold font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition tabular-nums"
                   placeholder="100"
                 />
               </div>
@@ -352,7 +445,7 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
             {/* Trade Type Tabs (E-code vs Physical) */}
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-white/60 mb-1.5">
-                Voucher Form factor
+                Voucher Form Factor
               </label>
               <div className="flex bg-slate-100 dark:bg-white/5 p-0.5 rounded-xl border border-slate-200 dark:border-white/10">
                 <button
@@ -396,7 +489,6 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                     Card PIN / Code Input
                   </label>
                   <div className="flex items-center gap-1.5">
-                    {/* Camera PIN Scanner Button */}
                     <button
                       type="button"
                       onClick={() => {
@@ -405,7 +497,9 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                         setTimeout(() => {
                           setIsScanningOcr(false);
                           setOcrSuccess(true);
-                          setInputCode(`${selectedBrand.name.substring(0, 4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`);
+                          setInputCode(
+                            `${selectedBrand.name.substring(0, 4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`
+                          );
                         }, 1400);
                       }}
                       className="px-2 py-0.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[10px] font-bold flex items-center gap-1 transition cursor-pointer"
@@ -429,7 +523,6 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                       )}
                     </button>
 
-                    {/* Batch Mode Toggle */}
                     <button
                       type="button"
                       onClick={() => {
@@ -441,8 +534,8 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                         }
                       }}
                       className={`px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                        isBatchMode 
-                          ? 'bg-indigo-600 text-white' 
+                        isBatchMode
+                          ? 'bg-indigo-600 text-white'
                           : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
                       }`}
                     >
@@ -457,12 +550,12 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                     <textarea
                       rows={3}
                       value={batchCodesText}
-                      onChange={(e) => setBatchCodesText(e.target.value)}
+                      onChange={e => setBatchCodesText(e.target.value)}
                       placeholder="Paste multiple card codes (one per line)..."
                       className="w-full px-3 py-2 text-xs border border-indigo-300 dark:border-indigo-500/30 rounded-xl bg-indigo-50/30 dark:bg-indigo-950/20 font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-semibold block">
-                      ⚡ Bulk Batch: 3 codes parsed. Total face value automatically multiplied.
+                      Bulk Batch: 3 codes parsed. Total face value automatically multiplied.
                     </span>
                   </div>
                 ) : (
@@ -471,15 +564,15 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                       type="text"
                       required
                       value={inputCode}
-                      onChange={(e) => setInputCode(e.target.value)}
+                      onChange={e => setInputCode(e.target.value)}
                       placeholder="Enter 16-digit pin or click 'Scan PIN'"
                       className="w-full px-3.5 py-2 text-xs border border-slate-200 dark:border-white/10 rounded-xl bg-slate-50 dark:bg-white/5 font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 transition"
                     />
                   </div>
                 )}
-                
+
                 <span className="text-[10px] text-slate-500 dark:text-white/40 leading-none block">
-                  🛡️ Processed securely using high-speed optical barcode & PIN verification.
+                  Processed securely using optical barcode & PIN verification.
                 </span>
               </motion.div>
             ) : (
@@ -490,45 +583,45 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                 exit={{ opacity: 0, y: -5 }}
                 className="space-y-3"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-semibold text-slate-600 dark:text-white/60">
-                    Real Card Photo Proof - Select or Attach Card Photo
+                    Upload Real Card Photo or Pick Verified Specimen
                   </label>
-                  <span className="text-[10px] text-emerald-500 font-bold font-mono">
-                    +₦15/$ Extra Physical Bonus
+                  <span className="text-[10px] text-emerald-500 font-bold font-mono shrink-0">
+                    +{currency === Currency.NGN ? '₦15' : 'GH₵0.25'}/$ Bonus
                   </span>
                 </div>
 
-                {/* Real Photographic Card Picker Grid */}
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {REAL_CARD_OPTIONS.map(realCard => {
-                    const isPicked = uploadedFileName === `${realCard.id}_card.jpg`;
+                {/* Real Device Photo Input */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFilePicked}
+                  className="hidden"
+                />
+
+                {/* Real-Time Interactive Gift Card Specimen Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {quickSpecimens.map(spec => {
+                    const isPicked =
+                      attachedSpecimenId === spec.id && !uploadedPhotoDataUrl;
                     return (
                       <button
                         type="button"
-                        key={realCard.id}
-                        onClick={() => {
-                          setUploadedCardImage(realCard.image);
-                          setUploadedFileName(`${realCard.id}_card.jpg`);
-                        }}
-                        className={`p-1.5 border rounded-xl flex flex-col items-center gap-1 transition cursor-pointer text-left overflow-hidden ${
-                          isPicked 
-                            ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/15 ring-2 ring-rose-500/40 shadow-sm' 
+                        key={spec.id}
+                        onClick={() => attachVerifiedSpecimen(spec.id)}
+                        className={`p-1.5 border rounded-xl flex flex-col items-center gap-1 transition cursor-pointer text-left ${
+                          isPicked
+                            ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/15 ring-2 ring-rose-500/40 shadow-sm'
                             : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-slate-300'
                         }`}
                       >
-                        <div className="w-full h-12 rounded-lg overflow-hidden relative bg-black">
-                          <img 
-                            src={realCard.image} 
-                            alt={realCard.name} 
-                            className="w-full h-full object-cover" 
-                          />
-                          <span className="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-black/80 text-[7px] font-mono text-amber-400 font-bold">
-                            ${realCard.value}
-                          </span>
+                        <div className="w-full pointer-events-none">
+                          <RealtimeGiftCard card={spec} compact />
                         </div>
-                        <span className="text-[8px] font-bold text-slate-800 dark:text-white/90 truncate w-full text-center">
-                          {realCard.name.split(' ')[0]}
+                        <span className="text-[9px] font-bold text-slate-800 dark:text-white/90 truncate w-full text-center">
+                          {spec.brandName}
                         </span>
                       </button>
                     );
@@ -536,29 +629,37 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                 </div>
 
                 {/* Selected File / Real Photo Attachment Banner */}
-                <div className="border border-slate-200 dark:border-white/10 rounded-2xl p-3.5 bg-slate-50 dark:bg-white/5 transition flex items-center justify-between gap-3">
+                <div className="border border-slate-200 dark:border-white/10 rounded-2xl p-3.5 bg-slate-50 dark:bg-white/5 transition flex flex-wrap items-center justify-between gap-3">
                   {uploadedFileName ? (
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-14 h-9 rounded-lg overflow-hidden border border-white/20 shrink-0 bg-black">
-                        {uploadedCardImage ? (
-                          <img 
-                            src={uploadedCardImage} 
-                            alt="Uploaded Card" 
-                            className="w-full h-full object-cover" 
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-rose-600 flex items-center justify-center">
-                            <CreditCard className="w-4 h-4 text-white" />
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-16 shrink-0">
+                        {uploadedPhotoDataUrl ? (
+                          <div className="aspect-[1.586/1] rounded-lg overflow-hidden border border-white/20 bg-black">
+                            <img
+                              src={uploadedPhotoDataUrl}
+                              alt="Uploaded Gift Card"
+                              className="w-full h-full object-cover"
+                            />
                           </div>
+                        ) : (
+                          attachedSpecimenSpec && (
+                            <RealtimeGiftCard
+                              card={attachedSpecimenSpec}
+                              denomination={parsedValue > 0 ? parsedValue : attachedSpecimenSpec.defaultDenomination}
+                              compact
+                            />
+                          )
                         )}
                       </div>
-                      <div className="truncate">
+                      <div className="truncate min-w-0">
                         <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">
                           {uploadedFileName}
                         </span>
                         <span className="text-[10px] text-emerald-500 font-semibold flex items-center gap-1">
                           <Check className="w-3 h-3" />
-                          Genuine Card Photo Attached
+                          {uploadedPhotoDataUrl
+                            ? 'Real Device Card Photo Attached'
+                            : 'Authentic Card Specimen Attached'}
                         </span>
                       </div>
                     </div>
@@ -569,39 +670,46 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
                       </div>
                       <div>
                         <span className="text-xs font-semibold text-slate-800 dark:text-white block">
-                          No Card Photo Selected
+                          No Card Photo Uploaded Yet
                         </span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                          Click any verified real card above or take a camera snap
+                          Upload an image from your device or tap a real card above
                         </span>
                       </div>
                     </div>
                   )}
 
-                  {uploadedFileName ? (
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => {
-                        setUploadedFileName(null);
-                        setUploadedCardImage(null);
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-500 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 text-slate-800 dark:text-white text-xs font-bold transition cursor-pointer"
                     >
-                      Clear
+                      Upload Photo
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const defaultCard = REAL_CARD_OPTIONS[0];
-                        setUploadedCardImage(defaultCard.image);
-                        setUploadedFileName(`${defaultCard.id}_card.jpg`);
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer shrink-0"
-                    >
-                      Attach Sample
-                    </button>
-                  )}
+
+                    {uploadedFileName ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadedFileName(null);
+                          setUploadedPhotoDataUrl(null);
+                          setAttachedSpecimenId(null);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-500/10 transition cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => attachVerifiedSpecimen(selectedBrand.id)}
+                        className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer"
+                      >
+                        Use Active Card
+                      </button>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -613,12 +721,14 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
               <label className="block text-xs font-semibold text-slate-600 dark:text-white/60">
                 Custom Tag / Label (Optional)
               </label>
-              <span className="text-[9px] text-slate-400 dark:text-white/30 font-mono">e.g., rent, gas, bulk</span>
+              <span className="text-[9px] text-slate-400 dark:text-white/30 font-mono">
+                e.g., rent, gas, bulk
+              </span>
             </div>
             <input
               type="text"
               value={customTagInput}
-              onChange={(e) => setCustomTagInput(e.target.value)}
+              onChange={e => setCustomTagInput(e.target.value)}
               placeholder="Tag this trade for organization..."
               className="w-full px-3.5 py-2 text-xs border border-slate-200 dark:border-white/10 rounded-xl bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white/90 placeholder-slate-400 dark:placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-rose-500 font-sans font-medium"
             />
@@ -629,16 +739,21 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
             <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <div className="text-left space-y-0.5">
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-600 dark:text-rose-400 font-mono flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-rose-500 animate-pulse" />
                 {selectedBrand.name} Trading Advice
               </span>
               <p className="text-[10px] text-slate-700 dark:text-white/70 leading-relaxed font-sans">
-                {selectedBrand.id === 'steam' && "🔥 WEEKEND BOOST Active: Steam Wallet vouchers yield +₦15/$ extra payout during Saturdays and Sundays!"}
-                {selectedBrand.id === 'apple' && "💡 FAST TRANSACTION: Apple cards under $100 complete automatic claims within 2 minutes flat."}
-                {selectedBrand.id === 'razer' && "⚡ PREMIUM DEMAND: Razer Gold cards are matching peak Asian gaming demand. Rates are at active premium!"}
-                {selectedBrand.id === 'vanilla' && "💳 PHYSICAL PREFERENCE: Verified Vanilla Visa voucher uploads yield up to 96% of standard face value."}
-                {selectedBrand.id === 'amazon' && "📦 SECURE PROCESSING: Amazon cards are verified via official merchant escrow balance checks. Keep claim receipts for fast resolution."}
-                {!['steam', 'apple', 'razer', 'vanilla', 'amazon'].includes(selectedBrand.id) && "✨ PRO TIP: Standard physical cards get automatic bonus incentives! Toggle Factor to Physical to earn more."}
+                {selectedBrand.id === 'steam' &&
+                  'WEEKEND BOOST Active: Steam Wallet vouchers yield +₦15/$ extra payout during Saturdays and Sundays.'}
+                {selectedBrand.id === 'apple' &&
+                  'FAST TRANSACTION: Apple cards under $100 complete automatic claims within 2 minutes flat.'}
+                {selectedBrand.id === 'razer' &&
+                  'PREMIUM DEMAND: Razer Gold cards are matching peak gaming demand with active premium rates.'}
+                {selectedBrand.id === 'vanilla' &&
+                  'PHYSICAL PREFERENCE: Verified Vanilla Visa voucher uploads yield up to 96% of standard face value.'}
+                {selectedBrand.id === 'amazon' &&
+                  'SECURE PROCESSING: Amazon cards are verified via official merchant escrow balance checks.'}
+                {!['steam', 'apple', 'razer', 'vanilla', 'amazon'].includes(selectedBrand.id) &&
+                  'PRO TIP: Physical card uploads earn automatic bonus incentives. Switch Voucher Form Factor to Physical to earn more.'}
               </p>
             </div>
           </div>
@@ -647,29 +762,38 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
           <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-2xl border border-slate-200 dark:border-white/5 space-y-2">
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-500 dark:text-white/40 font-medium">Current Best Rate:</span>
-              <span className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1 font-mono">
-                {currency === Currency.NGN ? '₦' : 'GH₵'}{currentRate}/$
+              <span className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1 font-mono tabular-nums">
+                {currencySymbol}
+                {currentRate}/$
                 {tradeType === 'physical' && (
                   <span className="text-[9px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 px-1.5 py-0.2 rounded font-mono">
-                    +Bonus Rate!
+                    +Bonus Rate
                   </span>
                 )}
               </span>
             </div>
 
             <div className="flex justify-between items-center text-xs">
-              <span className="text-slate-500 dark:text-white/40 font-medium">Verification Method:</span>
+              <span className="text-slate-500 dark:text-white/40 font-medium">
+                Verification Method:
+              </span>
               <span className="text-slate-800 dark:text-white/80 text-[10px] font-mono flex items-center gap-1 leading-none">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                Rubby Lightning Matcher (AI)
+                Rubby Lightning Matcher
               </span>
             </div>
 
             <div className="border-t border-slate-200 dark:border-white/10 my-2 pt-2 flex justify-between items-baseline">
-              <span className="text-xs text-slate-800 dark:text-white/80 font-extrabold">Instant Payout:</span>
+              <span className="text-xs text-slate-800 dark:text-white/80 font-extrabold">
+                Instant Payout:
+              </span>
               <div className="text-right">
-                <span className="text-lg font-black text-rose-600 dark:text-rose-400 tracking-tight font-mono">
-                  {currency === Currency.NGN ? '₦' : 'GH₵'}{payoutAmount.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                <span className="text-lg font-black text-rose-600 dark:text-rose-400 tracking-tight font-mono tabular-nums">
+                  {currencySymbol}
+                  {payoutAmount.toLocaleString(undefined, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1
+                  })}
                 </span>
                 <span className="text-[9px] text-slate-500 dark:text-white/40 font-mono block">
                   Est. Payout Time: ~3 mins
@@ -677,6 +801,16 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
               </div>
             </div>
           </div>
+
+          {formError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
 
           <button
             type="submit"
@@ -691,7 +825,10 @@ export default function TradeForm({ onTradeCreated, currency, onCurrencyChange, 
 
       <div className="mt-4 flex items-center gap-2 text-[10px] text-slate-600 dark:text-white/60 bg-slate-100 dark:bg-white/5 p-3 rounded-xl border border-slate-200 dark:border-white/5">
         <AlertCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-        <span>You earn <strong className="text-slate-900 dark:text-white">+{rewardPoints}</strong> RP on this exchange. RP can be redeemed for airtime or real utility cash in your monthly wallet.</span>
+        <span>
+          You earn <strong className="text-slate-900 dark:text-white">+{rewardPoints}</strong> RP on
+          this exchange. RP can be redeemed for airtime or real utility cash in your monthly wallet.
+        </span>
       </div>
     </div>
   );

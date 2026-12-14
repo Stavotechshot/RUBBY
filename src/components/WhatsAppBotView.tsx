@@ -75,7 +75,7 @@ export default function WhatsAppBotView({ isLightMode = false }: WhatsAppBotView
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl relative overflow-hidden`}>
+      <div className="p-6 rounded-3xl border smoked-glass relative overflow-hidden">
         <div className="max-w-3xl space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[11px] uppercase tracking-wider">
             <Bot className="w-3.5 h-3.5" />
@@ -166,7 +166,7 @@ export default function WhatsAppBotView({ isLightMode = false }: WhatsAppBotView
 
         {/* Right: Quick Command Triggers & Business API Capabilities */}
         <div className="lg:col-span-5 space-y-4">
-          <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0E1322] border-white/10'} shadow-xl space-y-4`}>
+          <div className="p-6 rounded-3xl border smoked-glass space-y-4">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Simulate Live WhatsApp Commands
             </h3>
@@ -185,11 +185,7 @@ export default function WhatsAppBotView({ isLightMode = false }: WhatsAppBotView
                   key={cmd.prompt}
                   type="button"
                   onClick={() => handleSend(cmd.prompt)}
-                  className={`w-full p-3 rounded-2xl border text-left text-xs font-semibold transition cursor-pointer flex items-center justify-between ${
-                    isLightMode
-                      ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
-                      : 'bg-white/5 hover:bg-white/10 border-white/5 text-white'
-                  }`}
+                  className="w-full p-3 rounded-2xl border smoked-glass-inset hover:border-rose-500/30 text-left text-xs font-semibold transition cursor-pointer flex items-center justify-between text-slate-800 dark:text-white"
                 >
                   <span>{cmd.label}</span>
                   <span className="text-[10px] font-mono text-emerald-500 font-bold">"{cmd.prompt}"</span>

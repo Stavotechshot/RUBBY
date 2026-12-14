@@ -71,7 +71,7 @@ export default function LiveChat() {
       // Smart FAQs matching
       const lowerText = text.toLowerCase();
       if (lowerText.includes('withdrawal') || lowerText.includes('withdraw') || lowerText.includes('naira')) {
-        agentReply = "Fast Withdrawals are our highest priority! Once your gift card is matched and processed (usually 2-3 minutes), you can transfer Naira directly toGTBank, Kuda, Access or other Nigerian banks instantly. Cedis drops into MoMo immediately!";
+        agentReply = "Fast Withdrawals are our highest priority! Once your gift card is matched and processed (usually 2-3 minutes), you can transfer Naira directly to GTBank, Kuda, Access or other Nigerian banks instantly. Cedis drops into MoMo immediately!";
       } else if (lowerText.includes('momo') || lowerText.includes('cedis') || lowerText.includes('ghana')) {
         agentReply = "Yes, we fully support Ghana Mobile Money! You can make quick MoMo deposits to fund your Cedis wallet, or withdraw your card sale proceeds directly to your MTN MoMo, Telecel Cash, or AirtelTigo wallet in minutes.";
       } else if (lowerText.includes('rate') || lowerText.includes('price') || lowerText.includes('calculator')) {
@@ -97,11 +97,12 @@ export default function LiveChat() {
       <button
         type="button"
         id="btn-open-chat"
+        title="Rubby LiveChat Concierge"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 bg-rose-600 hover:bg-rose-500 text-white p-4 rounded-full shadow-2xl z-40 transition-transform hover:scale-110 active:scale-95 flex items-center gap-2 cursor-pointer border border-rose-500/30 font-bold"
+        className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 bg-rose-600 hover:bg-rose-500 text-white p-3.5 sm:p-4 rounded-full shadow-2xl z-40 transition-transform hover:scale-110 active:scale-95 flex items-center gap-2 cursor-pointer border border-rose-500/30 font-bold"
       >
         <MessageCircleCode className="w-5 h-5 animate-pulse" />
-        <span className="text-xs font-bold leading-none pr-1">Talk to Specialist</span>
+        <span className="text-xs font-bold leading-none pr-1 hidden sm:inline">Talk to Specialist</span>
       </button>
 
       {/* Floating Chat Drawer Container */}
@@ -111,10 +112,10 @@ export default function LiveChat() {
             initial={{ opacity: 0, y: 40, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.92 }}
-            className="fixed bottom-24 right-6 w-full max-w-sm bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl z-50 overflow-hidden flex flex-col h-[500px] backdrop-blur-md text-slate-900 dark:text-white font-sans"
+            className="fixed bottom-36 lg:bottom-24 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-full max-w-sm smoked-glass-strong border rounded-3xl z-50 overflow-hidden flex flex-col h-[460px] sm:h-[500px] text-slate-900 dark:text-white font-sans"
           >
             {/* Header */}
-            <div className="bg-slate-50 dark:bg-[#131A2E] p-4 text-slate-900 dark:text-white flex items-center justify-between border-b border-slate-200 dark:border-white/10">
+            <div className="smoked-glass-inset p-4 text-slate-900 dark:text-white flex items-center justify-between border-b border-slate-200/70 dark:border-white/10">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 bg-rose-50 dark:bg-rose-500/10 rounded-full flex items-center justify-center relative border border-rose-200 dark:border-rose-500/20">
                   <LifeBuoy className="w-4 h-4 text-rose-600 dark:text-rose-400 animate-spin-slow" />
@@ -177,7 +178,7 @@ export default function LiveChat() {
             </div>
 
             {/* Quick FAQ Selection Box */}
-            <div className="px-3 py-2 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#131A2E]/70 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap scrollbar-none">
+            <div className="px-3 py-2 border-t border-slate-200/70 dark:border-white/10 smoked-glass-inset flex items-center gap-1.5 overflow-x-auto whitespace-nowrap scrollbar-none">
               <span className="text-[9px] font-bold text-slate-400 dark:text-white/40 uppercase">FAQs:</span>
               {FAQ_OPTIONS.map(faq => (
                 <button
@@ -192,7 +193,7 @@ export default function LiveChat() {
             </div>
 
             {/* TextInput Footer */}
-            <div className="p-3 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0E1322] flex items-center gap-2">
+            <div className="p-3 border-t border-slate-200/70 dark:border-white/10 smoked-glass-inset flex items-center gap-2">
               <input
                 type="text"
                 value={inputText}

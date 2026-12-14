@@ -45,19 +45,32 @@ export default function DepositQRCodeModal({
   onSimulateDeposit,
   isLightMode = false
 }: DepositQRCodeModalProps) {
-  if (!isOpen || !data) return null;
-
-  const [depositAmount, setDepositAmount] = useState<string>(
-    data.defaultAmount ? data.defaultAmount.toString() : data.depositType === 'bank' ? '25000' : data.depositType === 'momo' ? '150' : '100'
-  );
+  const [depositAmount, setDepositAmount] = useState<string>('25000');
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [scanSuccess, setScanSuccess] = useState(false);
+  const [clearanceCode, setClearanceCode] = useState('482910');
 
-  const currencySymbol = data.currency === Currency.NGN ? '₦' : data.currency === Currency.GHS ? 'GH₵' : data.cryptoSymbol || '$';
+  React.useEffect(() => {
+    if (isOpen && data) {
+      setDepositAmount(
+        data.defaultAmount
+          ? data.defaultAmount.toString()
+          : data.depositType === 'bank'
+          ? '25000'
+          : data.depositType === 'momo'
+          ? '150'
+          : '100'
+      );
+      setCopiedPayload(false);
+      setIsScanning(false);
+      setScanSuccess(false);
+    }
+  }, [isOpen, data]);
 
   // Construct official interoperable QR payment payload
   const qrPayload = React.useMemo(() => {
+    if (!data) return '';
     const amt = parseFloat(depositAmount) || 0;
     if (data.depositType === 'bank') {
       return `rubby://nip-transfer?bank=providus&account=${data.addressOrAccount}&name=${encodeURIComponent(data.accountName || 'RUBBY')}&amt=${amt}&cur=NGN`;
@@ -67,6 +80,10 @@ export default function DepositQRCodeModal({
       return `${(data.cryptoSymbol || 'usdt').toLowerCase()}:${data.addressOrAccount}?amount=${amt}`;
     }
   }, [data, depositAmount]);
+
+  if (!isOpen || !data) return null;
+
+  const currencySymbol = data.currency === Currency.NGN ? '₦' : data.currency === Currency.GHS ? 'GH₵' : data.cryptoSymbol || '$';
 
   const handleCopy = () => {
     navigator.clipboard.writeText(data.addressOrAccount);
@@ -82,6 +99,7 @@ export default function DepositQRCodeModal({
     setScanSuccess(false);
 
     setTimeout(() => {
+      setClearanceCode(Math.floor(100000 + Math.random() * 900000).toString());
       setIsScanning(false);
       setScanSuccess(true);
       if (onSimulateDeposit && data.currency) {
@@ -101,8 +119,8 @@ export default function DepositQRCodeModal({
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className={`w-full max-w-md p-6 rounded-3xl border shadow-2xl relative overflow-hidden text-center ${
-          isLightMode ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#0E1322] border-white/10 text-white'
+        className={`w-full max-w-md p-6 rounded-3xl border smoked-glass-strong relative overflow-hidden text-center ${
+          isLightMode ? 'text-slate-900' : 'text-white'
         }`}
       >
         {/* Close Button */}
@@ -289,7 +307,7 @@ export default function DepositQRCodeModal({
             <div className={`p-4 rounded-2xl border text-xs font-mono text-left space-y-1.5 max-w-sm mx-auto ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-black/30 border-white/5'}`}>
               <div className="flex justify-between text-slate-400 text-[10px]">
                 <span>Session Clearance:</span>
-                <span className="text-emerald-500 font-bold">NIP-QR-{Math.floor(100000 + Math.random() * 900000)}</span>
+                <span className="text-emerald-500 font-bold">NIP-QR-{clearanceCode}</span>
               </div>
               <div className="flex justify-between text-slate-400 text-[10px]">
                 <span>Settlement Speed:</span>

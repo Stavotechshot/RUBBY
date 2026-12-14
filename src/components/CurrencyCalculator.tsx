@@ -90,7 +90,7 @@ export default function CurrencyCalculator() {
   }, [amount, fromCurrency, selectedBrand, selectedBrandId]);
 
   return (
-    <div id="currency-calculator-wrapper" className="bg-white dark:bg-[#0E1322] border border-slate-200 dark:border-white/[0.08] rounded-3xl p-6 shadow-xl text-slate-900 dark:text-white transition-colors space-y-5">
+    <div id="currency-calculator-wrapper" className="smoked-glass border rounded-3xl p-6 text-slate-900 dark:text-white transition-colors space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">

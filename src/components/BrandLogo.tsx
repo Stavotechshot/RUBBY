@@ -1,4 +1,5 @@
 import React from 'react';
+import { RubbyVectorMark } from './RubbyLogo';
 
 export interface BrandLogoProps {
   brandId: string;
@@ -30,55 +31,9 @@ export default function BrandLogo({ brandId, className = 'w-5 h-5', size, varian
   const style = size ? { width: size, height: size } : undefined;
 
   switch (brandId.toLowerCase()) {
-    // 0. RUBBY (Official Royal Ruby Multifaceted Geometric Vector Insignia)
+    // 0. RUBBY (Official Emerald-Cut Ruby Crest & Sculpted 'R' Monogram)
     case 'rubby':
-      return (
-        <svg
-          viewBox="0 0 120 120"
-          fill="none"
-          className={className}
-          style={style}
-          role="img"
-          aria-label="Rubby Royal Gemstone Logo"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient id="blRubyFacetTop" x1="20" y1="15" x2="80" y2="55" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FF3366" />
-              <stop offset="50%" stopColor="#E11D48" />
-              <stop offset="100%" stopColor="#BE123C" />
-            </linearGradient>
-            <linearGradient id="blRubyFacetLoop" x1="45" y1="20" x2="105" y2="70" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FF6584" />
-              <stop offset="60%" stopColor="#E11D48" />
-              <stop offset="100%" stopColor="#9F1239" />
-            </linearGradient>
-            <linearGradient id="blRubyFacetStem" x1="25" y1="30" x2="50" y2="105" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#BE123C" />
-              <stop offset="70%" stopColor="#881337" />
-              <stop offset="100%" stopColor="#4C0519" />
-            </linearGradient>
-            <linearGradient id="blRubyFacetKick" x1="50" y1="55" x2="95" y2="105" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FF4D6D" />
-              <stop offset="60%" stopColor="#E11D48" />
-              <stop offset="100%" stopColor="#881337" />
-            </linearGradient>
-            <linearGradient id="blRubyRoseGoldRim" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.8" />
-              <stop offset="50%" stopColor="#F43F5E" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.7" />
-            </linearGradient>
-          </defs>
-          <polygon points="60,10 98,32 98,78 60,100 22,78 22,32" fill="#090B14" stroke="url(#blRubyRoseGoldRim)" strokeWidth="2" strokeLinejoin="round" />
-          <polygon points="26,35 48,35 48,88 32,79 26,75" fill="url(#blRubyFacetStem)" />
-          <polygon points="26,35 60,15 88,31 72,48 48,35" fill="url(#blRubyFacetTop)" />
-          <polygon points="72,48 94,35 94,65 72,70 54,58 72,48" fill="url(#blRubyFacetLoop)" />
-          <polygon points="48,42 66,51 66,62 48,54" fill="#120A1A" />
-          <polygon points="52,58 72,58 92,90 70,95 48,68" fill="url(#blRubyFacetKick)" />
-          <polygon points="30,35 55,20 65,30 40,42" fill="#FFFFFF" fillOpacity="0.75" />
-          <circle cx="56" cy="34" r="2.2" fill="#FFFFFF" />
-        </svg>
-      );
+      return <RubbyVectorMark className={className} />;
 
     // 1. STEAM WALLET (Official Valve Steam Mechanical Crank/Piston)
     case 'steam':
@@ -381,7 +336,7 @@ export default function BrandLogo({ brandId, className = 'w-5 h-5', size, varian
           />
           {/* 'b' Blue */}
           <path
-            d="M9.2 8h1.6v3.2c.4-.5 1- reprimand 1.7-.8 1.3 0 2.2 1.1 2.2 2.9 0 1.8-1 3-2.3 3-.7 0-1.3-.3-1.6-.8V18H9.2V8zm2.7 6.8c.8 0 1.3-.6 1.3-1.6 0-1-.5-1.6-1.3-1.6s-1.3.6-1.3 1.6c0 1 .5 1.6 1.3 1.6z"
+            d="M9.2 8h1.6v3.2c.4-.5 1-.8 1.7-.8 1.3 0 2.2 1.1 2.2 2.9 0 1.8-1 3-2.3 3-.7 0-1.3-.3-1.6-.8V18H9.2V8zm2.7 6.8c.8 0 1.3-.6 1.3-1.6 0-1-.5-1.6-1.3-1.6s-1.3.6-1.3 1.6c0 1 .5 1.6 1.3 1.6z"
             fill="#0064D2"
           />
           {/* 'a' Yellow */}

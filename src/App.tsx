@@ -40,10 +40,24 @@ import {
   CreditCard,
   Lightbulb,
   ChevronDown,
-  Send
+  Send,
+  ShoppingBag,
+  Gift,
+  Store,
+  Repeat
 } from 'lucide-react';
-import { Currency, SUPPORTED_BRANDS, Trade, WalletTransaction, RateAlert } from './types';
-import TradeForm from './components/TradeForm';
+import {
+  Currency,
+  SUPPORTED_BRANDS,
+  Trade,
+  WalletTransaction,
+  RateAlert,
+  MarketplaceListing,
+  EscrowOrder,
+  ReferralInvite,
+  UserProfile
+} from './types';
+import TradeForm, { RepeatTradePreset } from './components/TradeForm';
 import WalletCard from './components/WalletCard';
 import RateAlerts from './components/RateAlerts';
 import Leaderboard from './components/Leaderboard';
@@ -63,15 +77,44 @@ import WhatsAppBotView from './components/WhatsAppBotView';
 import AccountsView from './components/AccountsView';
 import RubbyLogo from './components/RubbyLogo';
 import RealCardsCatalog from './components/RealCardsCatalog';
+import { BankCardTier, RUBBY_BANK_CARD_TIERS } from './components/RealtimeBankCard';
 import ClientShowcaseBar from './components/ClientShowcaseBar';
 import TransactionReceiptModal, { ReceiptData } from './components/TransactionReceiptModal';
 import ClientDueDiligenceModal from './components/ClientDueDiligenceModal';
+import MarketplaceView from './components/MarketplaceView';
+import EscrowOrdersView from './components/EscrowOrdersView';
+import ReferralsView from './components/ReferralsView';
+import AuthProfileModal from './components/AuthProfileModal';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import WorkspaceSidebar from './components/WorkspaceSidebar';
 import { getInitialTrades, getInitialWalletTransactions } from './initialTrades';
+import {
+  DEFAULT_USER_PROFILE,
+  INITIAL_MARKETPLACE_LISTINGS,
+  INITIAL_ESCROW_ORDERS,
+  INITIAL_REFERRALS
+} from './initialMarketplace';
+import { avatarTraderVipImg, resolveBundledAvatar } from './assets/cardImages';
 
 // Active Workspace View Types
-export type WorkspaceView = 'overview' | 'exchange' | 'cards_catalog' | 'bills' | 'accounts' | 'rates' | 'ledger' | 'kyc' | 'whatsapp_bot' | 'vip' | 'security' | 'comparison' | 'wallets';
+export type WorkspaceView =
+  | 'overview'
+  | 'exchange'
+  | 'marketplace'
+  | 'escrow'
+  | 'referrals'
+  | 'cards_catalog'
+  | 'bills'
+  | 'accounts'
+  | 'rates'
+  | 'ledger'
+  | 'kyc'
+  | 'whatsapp_bot'
+  | 'vip'
+  | 'security'
+  | 'comparison'
+  | 'wallets';
 
 export default function App() {
   // CLIENT PRESENTATION & PROOF MODAL STATES
@@ -87,10 +130,91 @@ export default function App() {
   // ACTIVE WORKSPACE VIEW STATE
   const [activeView, setActiveView] = useState<WorkspaceView>(() => {
     const saved = localStorage.getItem('rubby_active_view');
-    if (saved && ['overview', 'exchange', 'bills', 'accounts', 'rates', 'ledger', 'kyc', 'whatsapp_bot', 'vip', 'security', 'comparison', 'wallets'].includes(saved)) {
+    if (
+      saved &&
+      [
+        'overview',
+        'exchange',
+        'marketplace',
+        'escrow',
+        'referrals',
+        'cards_catalog',
+        'bills',
+        'accounts',
+        'rates',
+        'ledger',
+        'kyc',
+        'whatsapp_bot',
+        'vip',
+        'security',
+        'comparison',
+        'wallets'
+      ].includes(saved)
+    ) {
       return saved as WorkspaceView;
     }
     return 'overview';
+  });
+
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [pendingRepeatTrade, setPendingRepeatTrade] = useState<RepeatTradePreset | null>(null);
+  const [accountsInitialTab, setAccountsInitialTab] = useState<'bank' | 'crypto' | 'cards'>('bank');
+
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    const saved = localStorage.getItem('rubby_user_profile');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return {
+          ...parsed,
+          avatar: resolveBundledAvatar(parsed?.avatar)
+        };
+      } catch {
+        return DEFAULT_USER_PROFILE;
+      }
+    }
+    return DEFAULT_USER_PROFILE;
+  });
+
+  const [marketplaceListings, setMarketplaceListings] = useState<MarketplaceListing[]>(() => {
+    const saved = localStorage.getItem('rubby_marketplace_listings');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return INITIAL_MARKETPLACE_LISTINGS;
+      }
+    }
+    return INITIAL_MARKETPLACE_LISTINGS;
+  });
+
+  const [escrowOrders, setEscrowOrders] = useState<EscrowOrder[]>(() => {
+    const saved = localStorage.getItem('rubby_escrow_orders');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return INITIAL_ESCROW_ORDERS;
+      }
+    }
+    return INITIAL_ESCROW_ORDERS;
+  });
+
+  const [referralInvites, setReferralInvites] = useState<ReferralInvite[]>(() => {
+    const saved = localStorage.getItem('rubby_referrals');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return INITIAL_REFERRALS;
+      }
+    }
+    return INITIAL_REFERRALS;
+  });
+
+  const [claimedReferralNGN, setClaimedReferralNGN] = useState<number>(() => {
+    const saved = localStorage.getItem('rubby_claimed_ref_ngn');
+    return saved ? parseFloat(saved) : 45000;
   });
 
   const [isBalanceHidden, setIsBalanceHidden] = useState<boolean>(() => {
@@ -98,6 +222,17 @@ export default function App() {
   });
 
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    return localStorage.getItem('rubby_sidebar_collapsed') === 'true';
+  });
+
+  const toggleSidebarCollapse = () => {
+    setIsSidebarCollapsed(prev => {
+      const next = !prev;
+      localStorage.setItem('rubby_sidebar_collapsed', next.toString());
+      return next;
+    });
+  };
 
   const toggleHideBalance = () => {
     setIsBalanceHidden(prev => {
@@ -113,6 +248,20 @@ export default function App() {
     localStorage.setItem('rubby_active_view', view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    const handleGlobalRepeatTrade = (e: Event) => {
+      const customEvent = e as CustomEvent<RepeatTradePreset>;
+      if (!customEvent.detail) return;
+      setPendingRepeatTrade(customEvent.detail);
+      setActiveView('exchange');
+      setIsMoreMenuOpen(false);
+      localStorage.setItem('rubby_active_view', 'exchange');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('repeat-rubby-trade', handleGlobalRepeatTrade);
+    return () => window.removeEventListener('repeat-rubby-trade', handleGlobalRepeatTrade);
+  }, []);
 
   const [showWeeklySummaryModal, setShowWeeklySummaryModal] = useState<boolean>(false);
 
@@ -134,6 +283,11 @@ export default function App() {
   const [cedisBalance, setCedisBalance] = useState(() => {
     const saved = localStorage.getItem('rubby_cedis_bal');
     return saved ? parseFloat(saved) : 620; // ₵620 GHS starter balance
+  });
+
+  const [dollarCardBalance, setDollarCardBalance] = useState(() => {
+    const saved = localStorage.getItem('rubby_dollar_card_bal');
+    return saved ? parseFloat(saved) : 1000; // $1,000.00 USD starter Rubby Bank Card balance
   });
 
   const [rubbyPoints, setRubbyPoints] = useState(() => {
@@ -248,12 +402,32 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('rubby_naira_bal', nairaBalance.toString());
     localStorage.setItem('rubby_cedis_bal', cedisBalance.toString());
+    localStorage.setItem('rubby_dollar_card_bal', dollarCardBalance.toString());
     localStorage.setItem('rubby_points_bal', rubbyPoints.toString());
     localStorage.setItem('rubby_trade_volume', userTradeVolume.toString());
     localStorage.setItem('rubby_trades', JSON.stringify(trades));
     localStorage.setItem('rubby_wallet_txs', JSON.stringify(walletTransactions));
     localStorage.setItem('rubby_rate_alerts', JSON.stringify(rateAlerts));
-  }, [nairaBalance, cedisBalance, rubbyPoints, userTradeVolume, trades, walletTransactions, rateAlerts]);
+    localStorage.setItem('rubby_user_profile', JSON.stringify(userProfile));
+    localStorage.setItem('rubby_marketplace_listings', JSON.stringify(marketplaceListings));
+    localStorage.setItem('rubby_escrow_orders', JSON.stringify(escrowOrders));
+    localStorage.setItem('rubby_referrals', JSON.stringify(referralInvites));
+    localStorage.setItem('rubby_claimed_ref_ngn', claimedReferralNGN.toString());
+  }, [
+    nairaBalance,
+    cedisBalance,
+    dollarCardBalance,
+    rubbyPoints,
+    userTradeVolume,
+    trades,
+    walletTransactions,
+    rateAlerts,
+    userProfile,
+    marketplaceListings,
+    escrowOrders,
+    referralInvites,
+    claimedReferralNGN
+  ]);
 
   // SYSTEM TOAST HELPER
   const triggerSystemNotification = (
@@ -299,6 +473,144 @@ export default function App() {
     };
 
     setWalletTransactions(prev => [newTx, ...prev]);
+  };
+
+  // REAL-TIME RUBBY BANK CARD FUNDING & AUTHORIZATION HANDLERS
+  const handleFundDollarCard = (
+    usdAmount: number,
+    sourceCurrency: Currency
+  ): { ok: boolean; error?: string } => {
+    const ngnPerUsd = 1520;
+    const ghsPerUsd = 12.6;
+    const walletCost =
+      sourceCurrency === Currency.NGN
+        ? Math.round(usdAmount * ngnPerUsd)
+        : Number((usdAmount * ghsPerUsd).toFixed(2));
+    const available = sourceCurrency === Currency.NGN ? nairaBalance : cedisBalance;
+
+    if (available < walletCost) {
+      return {
+        ok: false,
+        error: `Insufficient ${sourceCurrency} balance. Need ${
+          sourceCurrency === Currency.NGN ? `₦${walletCost.toLocaleString()}` : `GH₵${walletCost.toLocaleString()}`
+        }.`
+      };
+    }
+
+    handleBalanceChange(
+      sourceCurrency,
+      walletCost,
+      false,
+      'withdrawal',
+      `Rubby Dollar Card Top-Up: +$${usdAmount.toFixed(2)} USD`
+    );
+    setDollarCardBalance(prev => Number((prev + usdAmount).toFixed(2)));
+
+    const refCode = `RBY-LOAD-${Math.floor(10000 + Math.random() * 89999)}`;
+    triggerSystemNotification(
+      'Dollar Card Funded Instantly',
+      `+$${usdAmount.toFixed(2)} USD loaded to your Rubby USD Bank Card.`,
+      'View Receipt',
+      () => {
+        setActiveReceipt({
+          id: `card-load-${Date.now()}`,
+          receiptNumber: refCode,
+          type: 'deposit',
+          title: `Rubby USD Card Top-Up (+$${usdAmount.toFixed(2)} USD)`,
+          amount: walletCost,
+          currency: sourceCurrency,
+          status: 'completed',
+          timestamp: new Date().toISOString(),
+          beneficiaryName: userProfile.name,
+          beneficiaryBank: 'Rubby Card Issuing Vault'
+        });
+      }
+    );
+
+    return { ok: true };
+  };
+
+  const handleSpendFromCard = (
+    tier: BankCardTier,
+    amount: number,
+    merchant: string
+  ): { ok: boolean; error?: string } => {
+    const tierConfig = RUBBY_BANK_CARD_TIERS[tier];
+    const refCode = `AUTH-${Math.floor(100000 + Math.random() * 899999)}`;
+
+    if (tier === 'heritage_verve') {
+      if (nairaBalance < amount) {
+        return {
+          ok: false,
+          error: `Insufficient NGN balance. Need ₦${amount.toLocaleString()} for ${merchant}.`
+        };
+      }
+      handleBalanceChange(Currency.NGN, amount, false, 'withdrawal', `Rubby Verve Card: ${merchant}`);
+      triggerSystemNotification(
+        'Verve Card Payment Authorized',
+        `₦${amount.toLocaleString()} paid to ${merchant}.`,
+        'View Receipt',
+        () => {
+          setActiveReceipt({
+            id: `card-spend-${Date.now()}`,
+            receiptNumber: refCode,
+            type: 'utility',
+            title: `${tierConfig.name} · ${merchant}`,
+            amount,
+            currency: Currency.NGN,
+            status: 'completed',
+            timestamp: new Date().toISOString(),
+            beneficiaryName: merchant,
+            beneficiaryBank: 'Interswitch / Verve Network'
+          });
+        }
+      );
+      return { ok: true };
+    }
+
+    if (dollarCardBalance < amount) {
+      return {
+        ok: false,
+        error: `Insufficient USD card balance ($${dollarCardBalance.toFixed(2)}). Top up from your wallet first.`
+      };
+    }
+
+    setDollarCardBalance(prev => Number(Math.max(0, prev - amount).toFixed(2)));
+    const ngnEquivalent = Math.round(amount * 1520);
+    setWalletTransactions(prev => [
+      {
+        id: `tx-${Math.random().toString(36).substring(3, 9)}`,
+        type: 'withdrawal',
+        amount: ngnEquivalent,
+        currency: Currency.NGN,
+        status: 'completed',
+        description: `${tierConfig.name} ($${amount.toFixed(2)} USD): ${merchant}`,
+        createdAt: new Date().toISOString()
+      },
+      ...prev
+    ]);
+
+    triggerSystemNotification(
+      `${tierConfig.network === 'mastercard' ? 'Mastercard' : 'Visa'} Payment Authorized`,
+      `$${amount.toFixed(2)} USD charged at ${merchant}.`,
+      'View Receipt',
+      () => {
+        setActiveReceipt({
+          id: `card-spend-${Date.now()}`,
+          receiptNumber: refCode,
+          type: 'utility',
+          title: `${tierConfig.name} ($${amount.toFixed(2)} USD) · ${merchant}`,
+          amount: ngnEquivalent,
+          currency: Currency.NGN,
+          status: 'completed',
+          timestamp: new Date().toISOString(),
+          beneficiaryName: merchant,
+          beneficiaryBank: `${tierConfig.network.toUpperCase()} Global Settlement`
+        });
+      }
+    );
+
+    return { ok: true };
   };
 
   // NEW TRADE EVENT CREATION FLOW
@@ -628,18 +940,382 @@ export default function App() {
     setRateAlerts(prev => prev.map(al => al.id === id ? { ...al, isActive: active } : al));
   };
 
+  // MARKETPLACE, ESCROW, REFERRAL & PROFILE HANDLERS
+  const activeEscrowCount = useMemo(
+    () =>
+      escrowOrders.filter(
+        o => o.status === 'escrow_locked' || o.status === 'asset_delivered' || o.status === 'disputed'
+      ).length,
+    [escrowOrders]
+  );
+
+  const totalReferralEarnedNGN = useMemo(
+    () => referralInvites.reduce((sum, inv) => sum + inv.commissionEarnedNGN, 0),
+    [referralInvites]
+  );
+
+  const claimableReferralNGN = Math.max(0, totalReferralEarnedNGN - claimedReferralNGN);
+
+  const generateDeliveredCredential = (listing: MarketplaceListing, quantity: number) => {
+    const randBlock = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+    if (listing.category === 'virtual_number') {
+      return `+1 (646) ${Math.floor(200 + Math.random() * 799)}-${Math.floor(1000 + Math.random() * 8999)} · OTP Portal Ready`;
+    }
+    if (listing.category === 'esim') {
+      return `LPA:1$smdp.rubby-esim.net$${randBlock()}-${randBlock()}-${randBlock()}`;
+    }
+    if (listing.category === 'subscription') {
+      return `VOUCHER-${randBlock()}-${randBlock()}-PRO`;
+    }
+    return `${quantity > 1 ? `(${quantity}x) ` : ''}RBY-${randBlock()}-${randBlock()}-${randBlock()}`;
+  };
+
+  const handleBuyMarketplaceItem = (listing: MarketplaceListing, quantity: number) => {
+    const unitPrice = globalPayoutCurrency === Currency.NGN ? listing.priceNGN : listing.priceGHS;
+    const totalCost = unitPrice * quantity;
+    const available = globalPayoutCurrency === Currency.NGN ? nairaBalance : cedisBalance;
+
+    if (available < totalCost) {
+      triggerSystemNotification(
+        'Insufficient Wallet Balance',
+        `Top up your ${globalPayoutCurrency} wallet to lock ${globalPayoutCurrency === Currency.NGN ? '₦' : 'GH₵'}${totalCost.toLocaleString()} in escrow.`
+      );
+      return;
+    }
+
+    handleBalanceChange(
+      globalPayoutCurrency,
+      totalCost,
+      false,
+      'withdrawal',
+      `Marketplace Escrow Hold: ${quantity}x ${listing.title}`
+    );
+
+    setMarketplaceListings(prev =>
+      prev.map(item =>
+        item.id === listing.id ? { ...item, stock: Math.max(0, item.stock - quantity) } : item
+      )
+    );
+
+    const orderRef = `ESC-${Math.floor(10000 + Math.random() * 89999)}-${globalPayoutCurrency}`;
+    const deliveredCredential = generateDeliveredCredential(listing, quantity);
+
+    const newOrder: EscrowOrder = {
+      id: `esc-${Date.now()}`,
+      orderRef,
+      listingId: listing.id,
+      itemTitle: quantity > 1 ? `${quantity}x ${listing.title}` : listing.title,
+      category: listing.category,
+      role: 'buyer',
+      counterpartyName: listing.sellerName,
+      counterpartyVerified: listing.sellerVerified,
+      amount: totalCost,
+      currency: globalPayoutCurrency,
+      status: 'asset_delivered',
+      deliveredCredential,
+      createdAt: new Date().toISOString(),
+      escrowExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      messages: [
+        {
+          id: `msg-${Date.now()}`,
+          sender: 'counterparty',
+          text: `Escrow funded (${orderRef}). Your ${listing.title} credential has been auto-delivered to the secure vault above. Verify before releasing funds.`,
+          timestamp: new Date().toISOString()
+        }
+      ]
+    };
+
+    setEscrowOrders(prev => [newOrder, ...prev]);
+    setRubbyPoints(p => p + 15);
+    handleSelectView('escrow');
+
+    triggerSystemNotification(
+      'Funds Locked in Escrow · Credential Delivered',
+      `Inspect your delivered ${listing.title} credential inside Escrow Center and release funds when verified.`
+    );
+  };
+
+  const handleCreateMarketplaceListing = (
+    listingData: Omit<
+      MarketplaceListing,
+      'id' | 'sellerName' | 'sellerVerified' | 'sellerRating' | 'completionRate' | 'isUserCreated'
+    >
+  ) => {
+    const newListing: MarketplaceListing = {
+      ...listingData,
+      id: `mkt-usr-${Date.now()}`,
+      sellerName: userProfile.storeName || `@${userProfile.name.replace(/\s+/g, '')}`,
+      sellerVerified: true,
+      sellerRating: userProfile.merchantRating || 4.95,
+      completionRate: 99.5,
+      isUserCreated: true
+    };
+    setMarketplaceListings(prev => [newListing, ...prev]);
+    triggerSystemNotification(
+      'Listing Published Live',
+      `${newListing.title} is now live on the Rubby Digital Marketplace.`
+    );
+  };
+
+  const handleReleaseEscrow = (orderId: string) => {
+    const target = escrowOrders.find(o => o.id === orderId);
+    if (!target) return;
+
+    setEscrowOrders(prev =>
+      prev.map(o =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'completed',
+              messages: [
+                ...o.messages,
+                {
+                  id: `msg-rel-${Date.now()}`,
+                  sender: 'mediator',
+                  text: `Buyer verified asset and released ${o.currency === Currency.NGN ? '₦' : 'GH₵'}${o.amount.toLocaleString()} to ${o.counterpartyName}.`,
+                  timestamp: new Date().toISOString()
+                }
+              ]
+            }
+          : o
+      )
+    );
+
+    setUserTradeVolume(v => v + Math.max(10, Math.round(target.amount / (target.currency === Currency.NGN ? 1500 : 12))));
+    triggerSystemNotification(
+      'Escrow Released · Order Settled',
+      `${target.orderRef} completed cleanly. Counterparty ${target.counterpartyName} has been credited.`,
+      'View Receipt',
+      () => {
+        setActiveReceipt({
+          id: target.id,
+          receiptNumber: target.orderRef,
+          type: 'utility',
+          title: `Escrow Purchase: ${target.itemTitle}`,
+          amount: target.amount,
+          currency: target.currency,
+          status: 'completed',
+          timestamp: new Date().toISOString(),
+          beneficiaryName: target.counterpartyName,
+          beneficiaryBank: 'Rubby Smart Escrow Vault'
+        });
+      }
+    );
+  };
+
+  const handleOpenDispute = (orderId: string, reason: string) => {
+    setEscrowOrders(prev =>
+      prev.map(o =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'disputed',
+              disputeReason: reason,
+              messages: [
+                ...o.messages,
+                {
+                  id: `msg-disp-${Date.now()}`,
+                  sender: 'mediator',
+                  text: `15-Minute Arbitration Initiated: "${reason}". Escrow funds are frozen while a Rubby Compliance Arbitrator audits the credential.`,
+                  timestamp: new Date().toISOString()
+                }
+              ]
+            }
+          : o
+      )
+    );
+    triggerSystemNotification(
+      '15-Min Dispute Arbitration Active',
+      'Funds are safely frozen in escrow. Compliance mediator joined the order thread.'
+    );
+  };
+
+  const handleResolveDisputeDemo = (orderId: string, resolution: 'refund' | 'release') => {
+    const target = escrowOrders.find(o => o.id === orderId);
+    if (!target) return;
+
+    if (resolution === 'refund') {
+      handleBalanceChange(
+        target.currency,
+        target.amount,
+        true,
+        'deposit',
+        `Escrow Arbitration Refund (${target.orderRef})`
+      );
+      setEscrowOrders(prev =>
+        prev.map(o =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: 'refunded',
+                messages: [
+                  ...o.messages,
+                  {
+                    id: `msg-arb-${Date.now()}`,
+                    sender: 'mediator',
+                    text: `Arbitration Ruling: Full refund of ${o.currency === Currency.NGN ? '₦' : 'GH₵'}${o.amount.toLocaleString()} returned to buyer wallet.`,
+                    timestamp: new Date().toISOString()
+                  }
+                ]
+              }
+            : o
+        )
+      );
+      triggerSystemNotification(
+        'Arbitration Refund Credited',
+        `${target.currency === Currency.NGN ? '₦' : 'GH₵'}${target.amount.toLocaleString()} returned to your wallet.`
+      );
+    } else {
+      handleReleaseEscrow(orderId);
+    }
+  };
+
+  const handleDeliverEscrowAsset = (orderId: string, credential: string) => {
+    setEscrowOrders(prev =>
+      prev.map(o =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'asset_delivered',
+              deliveredCredential: credential,
+              messages: [
+                ...o.messages,
+                {
+                  id: `msg-del-${Date.now()}`,
+                  sender: 'you',
+                  text: 'Delivered verified credential into escrow vault.',
+                  timestamp: new Date().toISOString()
+                }
+              ]
+            }
+          : o
+      )
+    );
+    triggerSystemNotification('Credential Delivered', 'Buyer notified to inspect and release escrow.');
+  };
+
+  const handleSendEscrowMessage = (orderId: string, text: string) => {
+    const msgId = `msg-u-${Date.now()}`;
+    setEscrowOrders(prev =>
+      prev.map(o =>
+        o.id === orderId
+          ? {
+              ...o,
+              messages: [
+                ...o.messages,
+                { id: msgId, sender: 'you', text, timestamp: new Date().toISOString() }
+              ]
+            }
+          : o
+      )
+    );
+  };
+
+  const handleClaimReferralCommission = (currency: Currency) => {
+    if (claimableReferralNGN <= 0) return;
+    const payoutAmt =
+      currency === Currency.NGN
+        ? claimableReferralNGN
+        : parseFloat((claimableReferralNGN / 125).toFixed(2));
+    const claimedNGNNow = claimableReferralNGN;
+    setClaimedReferralNGN(prev => prev + claimedNGNNow);
+    handleBalanceChange(
+      currency,
+      payoutAmt,
+      true,
+      'reward',
+      `Affiliate Referral Commission Payout (${currency})`
+    );
+    triggerSystemNotification(
+      'Referral Payout Credited',
+      `+${currency === Currency.NGN ? '₦' : 'GH₵'}${payoutAmt.toLocaleString()} settled from your affiliate network.`,
+      'View Receipt',
+      () => {
+        setActiveReceipt({
+          id: `ref-pay-${Date.now()}`,
+          receiptNumber: `AFF-${Math.floor(10000 + Math.random() * 90000)}-${currency}`,
+          type: 'deposit',
+          title: 'Affiliate & Referral Spread Payout',
+          amount: payoutAmt,
+          currency,
+          status: 'completed',
+          timestamp: new Date().toISOString(),
+          beneficiaryName: userProfile.name,
+          beneficiaryBank: 'Rubby Affiliate Treasury'
+        });
+      }
+    );
+  };
+
+  const handleSimulateReferralSignUp = () => {
+    const sampleNames = ['Ibrahim Musa', 'Kofi Boateng', 'Adaeze Nwosu', 'Femi Balogun', 'Nana Ama'];
+    const name = sampleNames[Math.floor(Math.random() * sampleNames.length)];
+    const slug = name.toLowerCase().split(' ')[0];
+    const newInvite: ReferralInvite = {
+      id: `ref-${Date.now()}`,
+      name,
+      maskedEmail: `${slug}***@gmail.com`,
+      joinedAt: new Date().toISOString().slice(0, 10),
+      tier: 'Tier 2',
+      totalVolumeUSD: 450,
+      commissionEarnedNGN: 3500,
+      status: 'active'
+    };
+    setReferralInvites(prev => [newInvite, ...prev]);
+    triggerSystemNotification(
+      'New Referral Commission Earned',
+      `${name} completed a $450 trade. +₦3,500 added to your claimable affiliate balance.`
+    );
+  };
+
+  const handleSwitchProfile = (profile: UserProfile) => {
+    setUserProfile(profile);
+    triggerSystemNotification(
+      profile.role === 'merchant' ? 'Merchant Storefront Activated' : 'Retail VIP Trader Activated',
+      profile.role === 'merchant'
+        ? `Signed in as ${profile.storeName || profile.name}. You can now publish marketplace listings.`
+        : `Signed in as ${profile.name} (${profile.kycTier}).`
+    );
+  };
+
+  const handleSignInOrRegister = (
+    name: string,
+    email: string,
+    role: 'trader' | 'merchant',
+    storeName?: string
+  ) => {
+    const newProfile: UserProfile = {
+      id: `usr-${Date.now()}`,
+      name,
+      email,
+      avatar: avatarTraderVipImg,
+      role,
+      kycTier: role === 'merchant' ? 'Tier 3 Institutional' : 'Tier 2',
+      storeName,
+      merchantRating: role === 'merchant' ? 5.0 : undefined,
+      completedTrades: 0
+    };
+    setUserProfile(newProfile);
+    triggerSystemNotification(
+      'Profile Authenticated',
+      `Welcome, ${name}. Active mode: ${role === 'merchant' ? `Merchant (${storeName})` : 'Retail VIP Trader'}.`
+    );
+  };
+
   const primaryNavTabs: { id: WorkspaceView; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Home', icon: <Home className="w-4 h-4" /> },
     { id: 'exchange', label: 'Sell Cards', icon: <ArrowRightLeft className="w-4 h-4" /> },
-    { id: 'cards_catalog', label: 'Real Cards', icon: <CreditCard className="w-4 h-4" /> },
-    { id: 'bills', label: 'Pay Bills', icon: <Smartphone className="w-4 h-4" /> },
-    { id: 'accounts', label: 'Accounts & Deposits', icon: <Building2 className="w-4 h-4" /> },
-    { id: 'rates', label: 'Market Rates', icon: <TrendingUp className="w-4 h-4" /> },
+    { id: 'marketplace', label: 'Market', icon: <ShoppingBag className="w-4 h-4" /> },
+    { id: 'escrow', label: 'Escrow', icon: <Lock className="w-4 h-4" /> },
+    { id: 'accounts', label: 'Banking', icon: <Building2 className="w-4 h-4" /> },
+    { id: 'rates', label: 'Rates', icon: <TrendingUp className="w-4 h-4" /> },
     { id: 'ledger', label: 'Activity', icon: <Layers className="w-4 h-4" /> },
   ];
 
   const moreServicesList: { id: WorkspaceView; label: string; desc: string; icon: React.ReactNode; badge?: string }[] = [
-    { id: 'cards_catalog', label: 'Real Cards Vault & Specs', desc: 'Inspect physical card specimens & live payout rates', icon: <CreditCard className="w-4 h-4 text-rose-400" />, badge: 'Real Photos' },
+    { id: 'referrals', label: 'Referrals & Affiliates', desc: 'Earn 0.75%–1.0% spread payouts on invited traders', icon: <Gift className="w-4 h-4 text-amber-400" />, badge: 'Earn Cash' },
+    { id: 'cards_catalog', label: 'Real Cards Vault & Specs', desc: '3 Live Rubby Bank Cards & 16 Authentic Gift Cards', icon: <CreditCard className="w-4 h-4 text-rose-400" />, badge: 'Live Cards' },
+    { id: 'bills', label: 'Pay Bills & Utilities', desc: 'Airtime, Data, Electricity tokens & Cable TV', icon: <Smartphone className="w-4 h-4 text-amber-500" /> },
     { id: 'kyc', label: 'Identity Verification (KYC)', desc: 'Tier 1, Tier 2 (BVN/NIN) & Tier 3 limits', icon: <ShieldCheck className="w-4 h-4 text-emerald-500" />, badge: 'Tier 2 Active' },
     { id: 'whatsapp_bot', label: 'WhatsApp OTC Desk', desc: 'Direct trade channel over verified WhatsApp', icon: <MessageSquare className="w-4 h-4 text-emerald-400" />, badge: 'OTC Desk' },
     { id: 'vip', label: 'VIP Traders League', desc: 'Compete for monthly ₦250,000 cash pool', icon: <Trophy className="w-4 h-4 text-amber-400" />, badge: 'Rank #4' },
@@ -648,11 +1324,13 @@ export default function App() {
   ];
 
   return (
-    <div className={`min-h-screen ${isLightMode ? 'bg-[#F8FAFC] text-slate-900 selection:bg-rose-500/10 selection:text-rose-700' : 'bg-[#090A10] text-slate-100 selection:bg-rose-500/20 selection:text-rose-300'} font-sans relative overflow-x-hidden pb-24 transition-colors duration-200`}>
+    <div className={`min-h-screen ${isLightMode ? 'bg-[#E7ECF2] text-slate-900 selection:bg-rose-500/15 selection:text-rose-700' : 'bg-[#06080D] text-slate-100 selection:bg-rose-500/20 selection:text-rose-300'} font-sans relative overflow-x-hidden transition-colors duration-200`}>
       
-      {/* Subtle luxury ambient lighting */}
-      <div className="absolute top-0 left-1/4 w-[600px] h-[350px] bg-rose-600/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/3 right-0 w-[500px] h-[400px] bg-amber-600/5 rounded-full blur-[150px] pointer-events-none" />
+      {/* Atmospheric Smoked-Glass Backdrop Layers */}
+      <div className="fixed inset-0 smoked-ambient-grid pointer-events-none" />
+      <div className="fixed -top-24 left-1/4 w-[680px] h-[420px] bg-rose-600/[0.08] dark:bg-rose-600/[0.09] rounded-full blur-[160px] pointer-events-none" />
+      <div className="fixed top-1/2 -right-24 w-[540px] h-[460px] bg-slate-500/[0.08] dark:bg-slate-400/[0.05] rounded-full blur-[160px] pointer-events-none" />
+      <div className="fixed -bottom-28 left-1/3 w-[520px] h-[360px] bg-amber-500/[0.05] rounded-full blur-[170px] pointer-events-none" />
 
       {/* Global Toast Notifier */}
       <AnimatePresence>
@@ -661,15 +1339,15 @@ export default function App() {
             initial={{ opacity: 0, y: -24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.96 }}
-            className="fixed top-5 left-1/2 -translate-x-1/2 w-full max-w-md bg-[#0F121D]/95 text-white p-4 rounded-2xl shadow-2xl z-[70] border border-rose-500/30 backdrop-blur-xl flex items-start gap-3.5"
+            className="fixed top-5 left-1/2 -translate-x-1/2 w-full max-w-md smoked-glass-strong text-slate-900 dark:text-white p-4 rounded-2xl z-[70] border border-rose-500/30 flex items-start gap-3.5"
           >
-            <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-4 h-4 text-rose-400" />
+            <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-4 h-4 text-rose-500" />
             </div>
             
             <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-bold text-white tracking-tight">{toastNotification.title}</h4>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">{toastNotification.body}</p>
+              <h4 className="text-xs font-bold tracking-tight">{toastNotification.title}</h4>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">{toastNotification.body}</p>
               {toastNotification.actionLabel && toastNotification.onAction && (
                 <button
                   type="button"
@@ -688,7 +1366,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setToastNotification(null)}
-              className="p-1 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+              className="p-1 hover:bg-slate-900/5 dark:hover:bg-white/10 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -696,39 +1374,60 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* TOP HEADER: Clean, Executive Fintech Topbar */}
-      <Header
-        activeView={activeView}
-        onSelectView={handleSelectView}
-        isLightMode={isLightMode}
-        onToggleTheme={() => setIsLightMode(p => !p)}
-        globalPayoutCurrency={globalPayoutCurrency}
-        onChangeCurrency={setGlobalPayoutCurrency}
-        onOpenDueDiligence={() => setShowDueDiligenceModal(true)}
-        userTradeVolume={userTradeVolume}
-        rubbyPoints={rubbyPoints}
-        rateAlerts={rateAlerts}
-        liveRates={liveRates}
-        onDeleteAlert={handleDeleteAlert}
-        onToggleAlert={handleToggleAlert}
-        onSimulatePriceSpike={() => {
-          setLiveRates(prev => ({
-            ...prev,
-            steam: { NGN: 910, GHS: 14.5 }
-          }));
-          triggerSystemNotification(
-            'Price Alert Triggered! 🚀',
-            'Steam Wallet surged to ₦910/$ (exceeded your alert target of ₦885/$).',
-            'Trade Steam Now',
-            () => handleSelectView('exchange')
-          );
-        }}
-      />
+      {/* SMOKED-GLASS WORKSPACE FRAME */}
+      <div className="relative z-10 flex min-h-screen">
+        <WorkspaceSidebar
+          activeView={activeView}
+          onSelectView={handleSelectView}
+          isLightMode={isLightMode}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapse}
+          globalPayoutCurrency={globalPayoutCurrency}
+          nairaBalance={nairaBalance}
+          cedisBalance={cedisBalance}
+          dollarCardBalance={dollarCardBalance}
+          isBalanceHidden={isBalanceHidden}
+          onToggleHideBalance={toggleHideBalance}
+          activeEscrowCount={activeEscrowCount}
+          userProfile={userProfile}
+          onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        />
 
-      {/* MOBILE BOTTOM NAVIGATION BAR: Native Mobile Banking Standard */}
-      <nav className={`lg:hidden fixed bottom-0 left-0 right-0 z-50 px-2 py-2 border-t backdrop-blur-xl flex items-center justify-around shadow-2xl transition-colors ${
-        isLightMode ? 'bg-white/95 border-slate-200 text-slate-700' : 'bg-[#090A10]/95 border-white/10 text-slate-300'
-      }`}>
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* WORKSPACE TOP UTILITY BAR */}
+          <Header
+            activeView={activeView}
+            onSelectView={handleSelectView}
+            isLightMode={isLightMode}
+            onToggleTheme={() => setIsLightMode(p => !p)}
+            globalPayoutCurrency={globalPayoutCurrency}
+            onChangeCurrency={setGlobalPayoutCurrency}
+            onOpenDueDiligence={() => setShowDueDiligenceModal(true)}
+            userTradeVolume={userTradeVolume}
+            rubbyPoints={rubbyPoints}
+            rateAlerts={rateAlerts}
+            liveRates={liveRates}
+            onDeleteAlert={handleDeleteAlert}
+            onToggleAlert={handleToggleAlert}
+            onSimulatePriceSpike={() => {
+              setLiveRates(prev => ({
+                ...prev,
+                steam: { NGN: 910, GHS: 14.5 }
+              }));
+              triggerSystemNotification(
+                'Price Alert Triggered',
+                'Steam Wallet surged to ₦910/$ (exceeded your alert target of ₦885/$).',
+                'Trade Steam Now',
+                () => handleSelectView('exchange')
+              );
+            }}
+            userProfile={userProfile}
+            onOpenAuthModal={() => setIsAuthModalOpen(true)}
+            activeEscrowCount={activeEscrowCount}
+          />
+
+      {/* MOBILE BOTTOM NAVIGATION BAR */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 px-2 py-2 border-t smoked-glass-strong flex items-center justify-around transition-colors">
         {primaryNavTabs.slice(0, 5).map(tab => {
           const isActive = activeView === tab.id;
           return (
@@ -753,7 +1452,7 @@ export default function App() {
           type="button"
           onClick={() => setIsMoreMenuOpen(p => !p)}
           className={`flex flex-col items-center gap-1 p-1.5 rounded-xl transition cursor-pointer ${
-            ['kyc', 'whatsapp_bot', 'vip', 'security', 'comparison', 'ledger'].includes(activeView) || isMoreMenuOpen
+            ['referrals', 'cards_catalog', 'bills', 'rates', 'kyc', 'whatsapp_bot', 'vip', 'security', 'comparison', 'ledger'].includes(activeView) || isMoreMenuOpen
               ? 'text-rose-500 font-bold scale-105' 
               : 'text-slate-400 hover:text-white'
           }`}
@@ -776,9 +1475,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className={`p-5 rounded-t-3xl border-t shadow-2xl max-h-[80vh] overflow-y-auto ${
-                isLightMode ? 'bg-white border-slate-200' : 'bg-[#0D101C] border-white/10'
-              }`}
+              className="p-5 rounded-t-3xl border-t smoked-glass-strong max-h-[80vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/5 mb-3">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">More Banking Services</h3>
@@ -846,8 +1543,8 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* MAIN CONTAINER VIEWPORT */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-6 pb-28 sm:pb-24">
+      {/* MAIN WORKSPACE VIEWPORT */}
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-6 pb-24 lg:pb-12">
         
         {/* CLIENT DEMO & VERIFICATION CONSOLE */}
         <ClientShowcaseBar
@@ -856,20 +1553,18 @@ export default function App() {
           onSimulateBill={handleSimulateDemoBill}
           onOpenDueDiligence={() => setShowDueDiligenceModal(true)}
           onOpenBrandSpec={() => {
-            const brandBtn = document.querySelector('[title*="Brand Identity"]') as HTMLElement;
-            if (brandBtn) brandBtn.click();
-            else setShowDueDiligenceModal(true);
+            window.dispatchEvent(new CustomEvent('open-rubby-brand-spec'));
           }}
           isLightMode={isLightMode}
         />
 
-        {/* LIVE MARKET RATE TICKER & PLATFORM EVENT ROTATOR */}
-        <div className={`rounded-2xl border p-2.5 text-xs transition-colors ${isLightMode ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#0F121D]/80 border-white/10 shadow-lg'}`}>
+        {/* SMOKED-GLASS LIVE MARKET TAPE */}
+        <div className="rounded-2xl border smoked-glass p-2.5 text-xs transition-colors">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             
             {/* Live Market Prices Marquee */}
             <div className="col-span-1 md:col-span-8 flex items-center gap-3 overflow-hidden relative">
-              <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 font-bold text-[10px] uppercase font-mono tracking-wider">
+              <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/12 border border-rose-500/25 text-rose-500 font-bold text-[10px] font-mono tracking-wider whitespace-nowrap">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>Live Rates</span>
               </div>
@@ -928,11 +1623,10 @@ export default function App() {
             </div>
 
             {/* Live Settlement Activity Rotator */}
-            <div className={`col-span-1 md:col-span-4 flex items-center justify-between border-t md:border-t-0 md:border-l ${isLightMode ? 'border-slate-200' : 'border-white/10'} pt-2 md:pt-0 md:pl-3`}>
+            <div className="col-span-1 md:col-span-4 flex items-center justify-between border-t md:border-t-0 md:border-l border-slate-900/10 dark:border-white/10 pt-2 md:pt-0 md:pl-3">
               <div className="flex items-center gap-2 overflow-hidden w-full">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-ping" />
                 <div className="text-[11px] truncate">
-                  <span className="text-emerald-500 font-bold mr-1.5 font-mono">Live Settlement:</span>
+                  <span className="text-emerald-500 font-bold mr-1.5 font-mono">Settlement:</span>
                   <AnimatePresence mode="wait">
                     <motion.span
                       key={currentActivityIdx}
@@ -988,6 +1682,8 @@ export default function App() {
                   currency={globalPayoutCurrency}
                   onCurrencyChange={setGlobalPayoutCurrency}
                   liveRates={liveRates}
+                  repeatTradePreset={pendingRepeatTrade}
+                  onConsumeRepeatPreset={() => setPendingRepeatTrade(null)}
                 />
               </div>
 
@@ -995,8 +1691,8 @@ export default function App() {
                 <CurrencyCalculator />
 
                 {/* Popular Rates Quick Matrix */}
-                <div className={`p-5 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0F121D] border-white/10'}`}>
-                  <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
+                <div className="p-5 rounded-3xl border smoked-glass">
+                  <h4 className="text-xs font-bold tracking-wide mb-3 text-slate-900 dark:text-white">
                     Active Liquidity Quotes ({globalPayoutCurrency})
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
@@ -1004,7 +1700,7 @@ export default function App() {
                       const rate = liveRates[brand.id]?.[globalPayoutCurrency] || brand.rates[globalPayoutCurrency];
                       const symbol = globalPayoutCurrency === Currency.NGN ? '₦' : 'GH₵';
                       return (
-                        <div key={brand.id} className={`p-2.5 rounded-xl border text-xs flex items-center justify-between ${isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'}`}>
+                        <div key={brand.id} className="p-2.5 rounded-xl border smoked-glass-inset text-xs flex items-center justify-between">
                           <div className="flex items-center gap-2 truncate mr-2">
                             <div className="w-5 h-5 rounded-md bg-black/40 border border-white/10 flex items-center justify-center p-0.5 shrink-0">
                               <BrandLogo brandId={brand.id} className="w-3.5 h-3.5" />
@@ -1171,7 +1867,7 @@ export default function App() {
                 <SecurityPanel />
                 
                 {/* VIP Perks Card */}
-                <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200' : 'bg-[#0F121D] border-white/10'}`}>
+                <div className="p-6 rounded-3xl border smoked-glass">
                   <div className="flex items-center gap-2 mb-3">
                     <Award className="w-5 h-5 text-amber-400" />
                     <h4 className={`text-sm font-bold ${isLightMode ? 'text-slate-900' : 'text-white'}`}>
@@ -1232,11 +1928,25 @@ export default function App() {
             </div>
 
             <RealCardsCatalog
-              onSelectTradeCard={(brandId, cardName, rate) => {
+              currency={globalPayoutCurrency}
+              cardholderName={userProfile.name}
+              dollarCardBalance={dollarCardBalance}
+              nairaBalance={nairaBalance}
+              liveRates={liveRates}
+              onOpenBankCards={() => {
+                setAccountsInitialTab('cards');
+                handleSelectView('accounts');
+              }}
+              onSelectTradeCard={(brandId, cardName, rate, denomination) => {
+                setPendingRepeatTrade({
+                  brandId,
+                  cardValue: denomination || 100,
+                  tradeType: 'physical'
+                });
                 handleSelectView('exchange');
                 triggerSystemNotification(
-                  'Card Selected for Liquidation 💳',
-                  `Trading ${cardName} at ${rate}/$. Upload photo or paste code.`
+                  'Card Selected for Liquidation',
+                  `Trading ${cardName} at ${rate}/$. Verified card specimen attached.`
                 );
               }}
               isLightMode={isLightMode}
@@ -1244,9 +1954,83 @@ export default function App() {
           </div>
         )}
 
-        {/* VIEW: COMPETITOR MARKET BENCHMARK & ARCHITECTURAL COMPARISON */}
+        {/* VIEW: DIGITAL MARKETPLACE STOREFRONT */}
+        {activeView === 'marketplace' && (
+          <MarketplaceView
+            listings={marketplaceListings}
+            globalPayoutCurrency={globalPayoutCurrency}
+            nairaBalance={nairaBalance}
+            cedisBalance={cedisBalance}
+            userProfile={userProfile}
+            onBuyWithEscrow={handleBuyMarketplaceItem}
+            onCreateListing={handleCreateMarketplaceListing}
+            onNavigateEscrow={() => handleSelectView('escrow')}
+            onOpenMerchantSwitch={() => setIsAuthModalOpen(true)}
+            isLightMode={isLightMode}
+          />
+        )}
+
+        {/* VIEW: P2P ESCROW & DISPUTE CENTER */}
+        {activeView === 'escrow' && (
+          <EscrowOrdersView
+            orders={escrowOrders}
+            userProfile={userProfile}
+            onReleaseFunds={handleReleaseEscrow}
+            onOpenDispute={handleOpenDispute}
+            onResolveDisputeDemo={handleResolveDisputeDemo}
+            onDeliverAsset={handleDeliverEscrowAsset}
+            onSendMessage={handleSendEscrowMessage}
+            onViewReceipt={order => {
+              setActiveReceipt({
+                id: order.id,
+                receiptNumber: order.orderRef,
+                type: 'utility',
+                title: `Escrow Purchase: ${order.itemTitle}`,
+                amount: order.amount,
+                currency: order.currency,
+                status: 'completed',
+                timestamp: order.createdAt,
+                beneficiaryName: order.counterpartyName,
+                beneficiaryBank: 'Rubby Smart Escrow Vault'
+              });
+            }}
+            onBrowseMarketplace={() => handleSelectView('marketplace')}
+            isLightMode={isLightMode}
+          />
+        )}
+
+        {/* VIEW: REFERRALS & AFFILIATE COMMISSION DASHBOARD */}
+        {activeView === 'referrals' && (
+          <ReferralsView
+            invites={referralInvites}
+            claimableCommissionNGN={claimableReferralNGN}
+            totalClaimedNGN={claimedReferralNGN}
+            globalPayoutCurrency={globalPayoutCurrency}
+            onClaimCommission={handleClaimReferralCommission}
+            onSimulateReferralSignUp={handleSimulateReferralSignUp}
+            isLightMode={isLightMode}
+          />
+        )}
+
+        {/* VIEW: COMPETITOR MARKET BENCHMARK & LIVE SPREAD ANALYSIS */}
         {activeView === 'comparison' && (
-          <MarketComparisonView />
+          <MarketComparisonView
+            liveRates={liveRates}
+            globalPayoutCurrency={globalPayoutCurrency}
+            isLightMode={isLightMode}
+            onTradeBrand={(brandId, cardValue) => {
+              setPendingRepeatTrade({
+                brandId,
+                cardValue,
+                tradeType: 'e-code'
+              });
+              handleSelectView('exchange');
+              triggerSystemNotification(
+                'Card Loaded in Trading Portal',
+                `Switched to ${brandId.toUpperCase()} ($${cardValue} USD) at live Rubby rate.`
+              );
+            }}
+          />
         )}
 
         {/* VIEW: VALUE-ADDED SERVICES (AIRTIME, DATA, POWER, CABLE TV, BETTING) */}
@@ -1265,25 +2049,30 @@ export default function App() {
           />
         )}
 
-        {/* VIEW: ACCOUNTS & DEPOSITS (UNIFIED NUBAN, MOMO, CRYPTO & VIRTUAL CARD) */}
-        {(activeView === 'accounts' || activeView === 'virtual_accounts' || activeView === 'crypto_deposit') && (
+        {/* VIEW: ACCOUNTS & DEPOSITS (UNIFIED NUBAN, MOMO, CRYPTO & LIVE RUBBY BANK CARDS) */}
+        {activeView === 'accounts' && (
           <AccountsView
             nairaBalance={nairaBalance}
             cedisBalance={cedisBalance}
+            dollarCardBalance={dollarCardBalance}
+            cardholderName={userProfile.name}
+            initialTab={accountsInitialTab}
             onDepositSimulated={(curr, amt, sender, bank) => {
               handleBalanceChange(curr, amt, true, 'deposit', `Bank Transfer from ${sender} via ${bank}`);
               triggerSystemNotification(
-                'Inbound NIP Deposit Received 🏦',
+                'Inbound NIP Deposit Received',
                 `+${curr === Currency.NGN ? `₦${amt.toLocaleString()}` : `GH₵${amt.toLocaleString()}`} credited from ${sender}`
               );
             }}
             onCryptoCredited={(curr, fiatAmt, cryptoAmt, assetDesc) => {
               handleBalanceChange(curr, fiatAmt, true, 'deposit', `Crypto Auto-Sweep: ${cryptoAmt} (${assetDesc})`);
               triggerSystemNotification(
-                'Crypto Deposit Swept 🪙',
+                'Crypto Deposit Swept',
                 `+${curr === Currency.NGN ? `₦${fiatAmt.toLocaleString()}` : `GH₵${fiatAmt.toLocaleString()}`} credited (${cryptoAmt})`
               );
             }}
+            onFundDollarCard={handleFundDollarCard}
+            onSpendFromCard={handleSpendFromCard}
             isLightMode={isLightMode}
           />
         )}
@@ -1359,39 +2148,51 @@ export default function App() {
         {activeView === 'overview' && (
           <div className="space-y-6">
             
-            {/* 1. TRADER PROFILE & COMPLIANCE BAR */}
-            <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
-              isLightMode ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#0E1322] border-white/10 shadow-lg'
-            }`}>
+            {/* 1. TRADER / MERCHANT PROFILE & COMPLIANCE BAR */}
+            <div className="p-4 rounded-2xl border smoked-glass flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 p-0.5">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 p-0.5 shrink-0">
                   <img 
-                    src="/src/assets/images/avatar_trader_vip_1791674394339.jpg" 
-                    alt="Trader Profile" 
+                    src={resolveBundledAvatar(userProfile.avatar)} 
+                    alt={userProfile.name} 
                     className="w-full h-full rounded-full object-cover"
                   />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Bryan Wyatt
+                      {userProfile.name}
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px] flex items-center gap-1 border border-emerald-500/20">
-                      <ShieldCheck className="w-3 h-3" />
-                      Tier 2 Verified
+                    <span className="text-[11px] font-medium text-emerald-500 flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      {userProfile.kycTier} Verified
                     </span>
+                    {userProfile.role === 'merchant' && (
+                      <span className="text-[11px] font-medium text-amber-500 flex items-center gap-1">
+                        <Store className="w-3.5 h-3.5" />
+                        {userProfile.storeName || 'Merchant'}
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[11px] text-slate-400">
-                    Providus NUBAN · BoG MoMo Channel Active
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Providus NUBAN · BoG MoMo Channel Active · {userProfile.role === 'merchant' ? 'Merchant Storefront Mode' : 'Retail VIP Trader'}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAuthModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl smoked-glass-inset border hover:border-rose-500/35 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                >
+                  <Repeat className="w-3.5 h-3.5 text-rose-500" />
+                  <span>{userProfile.role === 'merchant' ? 'Switch to Trader' : 'Merchant Mode'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => handleSelectView('vip')}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border border-amber-500/20"
+                  className="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border border-amber-500/20 whitespace-nowrap"
                 >
                   <Trophy className="w-3.5 h-3.5" />
                   <span>Gold VIP · Rank #4</span>
@@ -1399,7 +2200,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowWeeklySummaryModal(true)}
-                  className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border border-rose-500/20"
+                  className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border border-rose-500/20 whitespace-nowrap"
                 >
                   <Activity className="w-3.5 h-3.5" />
                   <span>Weekly Summary</span>
@@ -1407,11 +2208,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* 2. EXECUTIVE MULTI-CURRENCY BALANCE CARD */}
-            <div className={`p-6 md:p-8 rounded-3xl text-white relative overflow-hidden shadow-2xl transition-all ${
+            {/* 2. SMOKED-GLASS EXECUTIVE MULTI-CURRENCY BALANCE PANEL */}
+            <div className={`p-6 md:p-8 rounded-3xl text-white relative overflow-hidden border transition-all backdrop-blur-2xl ${
               isLightMode 
-                ? 'bg-gradient-to-br from-rose-900 via-slate-900 to-black border border-slate-200' 
-                : 'bg-gradient-to-br from-[#121626] via-[#0E1220] to-[#080A12] border border-white/10'
+                ? 'bg-gradient-to-br from-slate-900/92 via-slate-950/90 to-rose-950/88 border-slate-900/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_54px_-24px_rgba(15,23,42,0.45)]' 
+                : 'bg-gradient-to-br from-[#121623]/75 via-[#0C0F18]/78 to-[#130C14]/75 border-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_-24px_rgba(0,0,0,0.8)]'
             }`}>
               {/* Subtle ambient lighting */}
               <div className="absolute top-0 right-0 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -1534,105 +2335,144 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleSelectView('exchange')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-rose-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center mb-3">
                     <Tag className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Sell Gift Cards</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Top rates up to ₦890/$</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Top rates up to ₦890/$</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectView('bills')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-amber-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center mb-3">
                     <Smartphone className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Airtime & Data</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">MTN, Airtel, Glo 3% off</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">MTN, Airtel, Glo 3% off</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectView('bills')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-emerald-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3">
                     <Zap className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Electricity & TV</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">AEDC, EKEDC, DSTV</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">AEDC, EKEDC, DSTV</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectView('accounts')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-indigo-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center mb-3">
                     <Building2 className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Virtual NUBAN</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Providus Bank account</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Providus Bank account</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectView('accounts')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-sky-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center mb-3">
                     <Coins className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Crypto Auto-Sweep</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">USDT, BTC, Solana</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">USDT, BTC, Solana</p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectView('whatsapp_bot')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-teal-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-500 flex items-center justify-center mb-3">
                     <MessageSquare className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">WhatsApp Desk</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Direct OTC trade bot</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Direct OTC trade bot</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountsInitialTab('cards');
+                    handleSelectView('accounts');
+                  }}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-rose-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center mb-3">
+                    <CreditCard className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Rubby Bank Card</h4>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+                    ${dollarCardBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} USD live
+                  </p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleSelectView('cards_catalog')}
-                  className={`p-4 rounded-2xl border text-left transition-all hover:scale-102 cursor-pointer ${
-                    isLightMode ? 'bg-white hover:bg-slate-50 border-slate-200 shadow-xs' : 'bg-[#0E1322] hover:bg-white/10 border-white/10'
-                  }`}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-rose-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-3">
                     <CreditCard className="w-5 h-5" />
                   </div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">Real Cards Vault</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Physical photos & rates</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Bank cards & 16 gift cards</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectView('marketplace')}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-emerald-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3">
+                    <ShoppingBag className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Buy Marketplace</h4>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">eSIMs, SMS & discount cards</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectView('escrow')}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-sky-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center mb-3">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Escrow Center</h4>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{activeEscrowCount} active holds · 15m SLA</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectView('referrals')}
+                  className="p-4 rounded-2xl border smoked-glass hover:border-amber-500/35 text-left transition-all hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center mb-3">
+                    <Gift className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Refer & Earn</h4>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">0.75%–1.0% affiliate payout</p>
                 </button>
               </div>
             </div>
 
             {/* 4. LIVE MARKET RATES SNAPSHOT (TOP 4 CARDS) */}
-            <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#0E1322] border-white/10 shadow-xl'}`}>
+            <div className="p-6 rounded-3xl border smoked-glass">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1660,9 +2500,7 @@ export default function App() {
                   return (
                     <div 
                       key={brand.id}
-                      className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
-                        isLightMode ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'
-                      }`}
+                      className="p-3.5 rounded-2xl border smoked-glass-inset transition-all flex flex-col justify-between"
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
@@ -1707,14 +2545,14 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Recent Settlements Activity */}
               <div className="lg:col-span-7 space-y-4">
-                <div className={`p-6 rounded-3xl border ${isLightMode ? 'bg-white border-slate-200 shadow-xs' : 'bg-[#0E1322] border-white/10 shadow-xl'}`}>
-                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-200 dark:border-white/5">
+                <div className="p-6 rounded-3xl border smoked-glass">
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-900/10 dark:border-white/10">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Layers className="w-4 h-4 text-rose-500" />
                         <span>Recent Settlements & Transactions</span>
                       </h3>
-                      <p className="text-[11px] text-slate-400">Live verified disbursements to bank & MoMo</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Live verified disbursements to bank & MoMo</p>
                     </div>
                     <button
                       type="button"
@@ -1748,9 +2586,7 @@ export default function App() {
                               beneficiaryBank: tx.currency === Currency.NGN ? 'Providus Bank (NIP)' : 'Bank of Ghana / MoMo'
                             });
                           }}
-                          className={`p-3 rounded-2xl border flex items-center justify-between transition cursor-pointer group ${
-                            isLightMode ? 'bg-slate-50 border-slate-200 hover:bg-slate-100' : 'bg-white/5 border-white/5 hover:bg-white/10'
-                          }`}
+                          className="p-3 rounded-2xl border smoked-glass-inset hover:border-rose-500/30 flex items-center justify-between transition cursor-pointer group"
                           title="Click to view official printable receipt"
                         >
                           <div className="flex items-center gap-3">
@@ -1798,13 +2634,15 @@ export default function App() {
 
       </main>
 
-      {/* INSTITUTIONAL EXECUTIVE FOOTER */}
-      <Footer
-        isLightMode={isLightMode}
-        onSelectView={handleSelectView}
-        onOpenDueDiligence={() => setShowDueDiligenceModal(true)}
-        onOpenWeeklySummary={() => setShowWeeklySummaryModal(true)}
-      />
+          {/* WORKSPACE FOOTER */}
+          <Footer
+            isLightMode={isLightMode}
+            onSelectView={handleSelectView}
+            onOpenDueDiligence={() => setShowDueDiligenceModal(true)}
+            onOpenWeeklySummary={() => setShowWeeklySummaryModal(true)}
+          />
+        </div>
+      </div>
 
       {/* WEEKLY PERFORMANCE INSIGHTS MODAL */}
       <WeeklySummaryModal 
@@ -1825,6 +2663,16 @@ export default function App() {
       <ClientDueDiligenceModal
         isOpen={showDueDiligenceModal}
         onClose={() => setShowDueDiligenceModal(false)}
+        isLightMode={isLightMode}
+      />
+
+      {/* TRADER / MERCHANT PROFILE SWITCHER & AUTH MODAL */}
+      <AuthProfileModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        currentProfile={userProfile}
+        onSwitchProfile={handleSwitchProfile}
+        onSignInOrRegister={handleSignInOrRegister}
         isLightMode={isLightMode}
       />
 
